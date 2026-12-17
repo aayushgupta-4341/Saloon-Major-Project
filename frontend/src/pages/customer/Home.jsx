@@ -1,9 +1,11 @@
 import { useState } from "react";
 import Categories from "./categories.jsx";
 import StylistList from "./StylistList.jsx";
+import Subcategories from "./Subcategories.jsx";
 
 function Home() {
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSubcategory, setSelectedSubcategory] = useState("");
 
   return (
     <div className="home-page">
@@ -15,7 +17,10 @@ function Home() {
           <a href="#categories">Categories</a>
           <a
               href="#stylists"
-              onClick={() => setSelectedCategory("All")}
+             onClick={() => {
+                              setSelectedCategory("All");
+                              setSelectedSubcategory("All");
+                            }}
             >
               Stylists
             </a>
@@ -45,10 +50,16 @@ function Home() {
       <div id="categories">
         <Categories onSelectCategory={setSelectedCategory} />
       </div>
+        {selectedCategory && !selectedSubcategory && (
+          <Subcategories
+            category={selectedCategory}
+            onSelectSubcategory={setSelectedSubcategory}
+          />
+        )}
 
-      {selectedCategory && (
-        <StylistList category={selectedCategory} />
-      )}
+        {selectedCategory && selectedSubcategory && (
+          <StylistList category={selectedCategory} />
+        )}
 
       <footer className="footer">
         <h2>Rent a Chair</h2>
