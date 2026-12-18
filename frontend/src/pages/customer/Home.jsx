@@ -7,6 +7,11 @@ function Home() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
 
+  const handleCategorySelect = (category) => {
+    setSelectedCategory(category);
+    setSelectedSubcategory("");
+  };
+
   return (
     <div className="home-page">
       <nav className="navbar">
@@ -16,14 +21,14 @@ function Home() {
           <a href="#home">Home</a>
           <a href="#categories">Categories</a>
           <a
-              href="#stylists"
-             onClick={() => {
-                              setSelectedCategory("All");
-                              setSelectedSubcategory("All");
-                            }}
-            >
-              Stylists
-            </a>
+            href="#stylists"
+            onClick={() => {
+              setSelectedCategory("All");
+              setSelectedSubcategory("All");
+            }}
+          >
+            Stylists
+          </a>
         </div>
 
         <button className="login-btn">Login</button>
@@ -32,7 +37,11 @@ function Home() {
       <section className="hero-section" id="home">
         <div className="hero-content">
           <p className="tagline">YOUR STYLE, YOUR CHOICE</p>
-          <h1>Look Good.<br />Feel Great.</h1>
+          <h1>
+            Look Good.
+            <br />
+            Feel Great.
+          </h1>
           <p>
             Discover professional stylists and book your
             favourite salon services easily.
@@ -48,18 +57,22 @@ function Home() {
       </section>
 
       <div id="categories">
-        <Categories onSelectCategory={setSelectedCategory} />
+        <Categories onSelectCategory={handleCategorySelect} />
       </div>
-        {selectedCategory && !selectedSubcategory && (
-          <Subcategories
-            category={selectedCategory}
-            onSelectSubcategory={setSelectedSubcategory}
-          />
-        )}
 
-        {selectedCategory && selectedSubcategory && (
-          <StylistList category={selectedCategory} />
-        )}
+      {selectedCategory && !selectedSubcategory && (
+        <Subcategories
+          category={selectedCategory}
+          onSelectSubcategory={setSelectedSubcategory}
+        />
+      )}
+
+      {selectedCategory && selectedSubcategory && (
+        <StylistList
+          category={selectedCategory}
+          subcategory={selectedSubcategory}
+        />
+      )}
 
       <footer className="footer">
         <h2>Rent a Chair</h2>
