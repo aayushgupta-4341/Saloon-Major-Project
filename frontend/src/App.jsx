@@ -1,24 +1,50 @@
-import "./App.css";
-
 import { useState } from "react";
+import "./App.css";
 
 const stylist = {
   name: "Priya Sharma",
   role: "Senior Hair Stylist",
-  experience: "5 Years",
+  experience: "5 Years Experience",
   specialization: ["Hair Styling", "Hair Coloring"],
   rating: "4.8",
   reviews: "120 Reviews",
-  about: "Professional hairstylist with 5 years of experience.",
+  about:
+    "Professional hairstylist passionate about creating beautiful looks and providing the best salon experience.",
   certifications: ["Professional Hair Styling", "Advanced Hair Coloring"],
-  professionalGallery: ["💇‍♀️", "🎨", "💄"],
+  gallery: ["💇‍♀️", "🎨", "💄"],
 };
+
 const services = [
-  { name: "Hair Cut", price: "₹300", duration: "30 mins", icon: "✂️" },
-  { name: "Hair Coloring", price: "₹1,500", duration: "90 mins", icon: "🎨" },
-  { name: "Facial", price: "₹800", duration: "60 mins", icon: "✨" },
-  { name: "Bridal Makeup", price: "₹5,000", duration: "120 mins", icon: "💄" },
+  {
+    name: "Hair Cut",
+    price: "₹300",
+    duration: "30 mins",
+    icon: "✂️",
+    description: "Professional haircut and styling.",
+  },
+  {
+    name: "Hair Coloring",
+    price: "₹1,500",
+    duration: "90 mins",
+    icon: "🎨",
+    description: "Hair coloring with professional care.",
+  },
+  {
+    name: "Facial",
+    price: "₹800",
+    duration: "60 mins",
+    icon: "✨",
+    description: "Refreshing facial beauty treatment.",
+  },
+  {
+    name: "Bridal Makeup",
+    price: "₹5,000",
+    duration: "120 mins",
+    icon: "💄",
+    description: "Professional bridal makeup service.",
+  },
 ];
+
 const salons = [
   {
     name: "Glow Beauty Salon",
@@ -60,26 +86,33 @@ const salons = [
     gallery: ["💇‍♀️", "🎨", "💄"],
   },
 ];
+
 function App() {
   const [selectedSalon, setSelectedSalon] = useState(null);
+  const [selectedService, setSelectedService] = useState(null);
   const [showCertifications, setShowCertifications] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
-  console.log("Selected Salon:", selectedSalon);
+  const [showPaymentNotice, setShowPaymentNotice] = useState(false);
+
   return (
     <div className="salon-app">
       <header className="navbar">
-        <h2>
+        <a href="#home" className="brand">
           GLOW<span>UP.</span>
-        </h2>
+        </a>
+
         <nav>
           <a href="#profile">Stylist</a>
           <a href="#services">Services</a>
           <a href="#gallery">Gallery</a>
+          <a href="#salons">Salons</a>
         </nav>
       </header>
 
-      <main className="container">
+      <main className="container" id="home">
         <p className="breadcrumb">Home / Stylists / Profile</p>
+
+        {/* Stylist Profile */}
         <section className="profile-card" id="profile">
           <div className="profile-avatar">PS</div>
 
@@ -87,44 +120,63 @@ function App() {
             <span className="available">● Available</span>
             <h1>{stylist.name}</h1>
             <h3>{stylist.role}</h3>
+
             <p>{stylist.experience}</p>
+
             <p>
               <strong>Specialization:</strong>{" "}
               {stylist.specialization.join(", ")}
             </p>
+
             <p className="rating">
               ★ {stylist.rating} ({stylist.reviews})
             </p>
+
             <p>{stylist.about}</p>
-            <button
-              type="button"
-              onClick={() => setShowCertifications(!showCertifications)}
-            >
-              Certifications
-            </button>
+
+            <div className="profile-actions">
+              <button
+                type="button"
+                onClick={() => setShowCertifications(!showCertifications)}
+              >
+                {showCertifications ? "Hide Certifications" : "Certifications"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowGallery(!showGallery)}
+              >
+                {showGallery ? "Hide Gallery" : "Professional Gallery"}
+              </button>
+            </div>
 
             {showCertifications && (
-              <ul>
-                {stylist.certifications.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <div className="extra-content">
+                <h3>Certifications</h3>
+                <ul>
+                  {stylist.certifications.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
             )}
-            <button type="button" onClick={() => setShowGallery(!showGallery)}>
-              Professional Gallery
-            </button>
 
             {showGallery && (
-              <div className="gallery-grid">
-                {stylist.professionalGallery.map((photo, index) => (
-                  <div className="gallery-item" key={index}>
-                    <div className="gallery-placeholder">{photo}</div>
-                  </div>
-                ))}
+              <div className="extra-content">
+                <h3>Professional Gallery</h3>
+                <div className="gallery-grid">
+                  {stylist.gallery.map((photo, index) => (
+                    <div className="gallery-item" key={index}>
+                      <div className="gallery-placeholder">{photo}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
         </section>
+
+        {/* Services */}
         <section id="services" className="section">
           <div className="section-heading">
             <div>
@@ -139,18 +191,41 @@ function App() {
                 <div className="service-icon">{service.icon}</div>
                 <h3>{service.name}</h3>
                 <p>{service.duration}</p>
+
                 <div className="service-bottom">
                   <strong>{service.price}</strong>
-                  <button type="button">View</button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedService(service)}
+                  >
+                    View
+                  </button>
                 </div>
               </div>
             ))}
           </div>
+
+          {selectedService && (
+            <div className="detail-card">
+              <h3>{selectedService.name}</h3>
+              <p>{selectedService.description}</p>
+              <p>Duration: {selectedService.duration}</p>
+              <h3>{selectedService.price}</h3>
+              <button type="button" onClick={() => setSelectedService(null)}>
+                Close
+              </button>
+            </div>
+          )}
         </section>
-        \
+
+        {/* Stylist Gallery */}
         <section id="gallery" className="section">
-          <h2>My Gallery</h2>
-          <p>Explore some of our stylist's work</p>
+          <div className="section-heading">
+            <div>
+              <h2>My Gallery</h2>
+              <p>Explore some of our stylist's work</p>
+            </div>
+          </div>
 
           <div className="gallery-grid">
             <div className="gallery-item">
@@ -169,21 +244,35 @@ function App() {
             </div>
           </div>
         </section>
-        <section id="salons" className="section">
-          <h2>Our Salons</h2>
-          <p>Explore our available salon branches</p>
 
-          <div className="service-grid">
+        {/* Salon List */}
+        <section id="salons" className="section">
+          <div className="section-heading">
+            <div>
+              <h2>Our Salons</h2>
+              <p>Explore our available salon branches</p>
+            </div>
+          </div>
+
+          <div className="service-grid salon-grid">
             {salons.map((salon) => (
-              <div className="service-card" key={salon.name}>
+              <div className="service-card salon-card" key={salon.name}>
                 <div className="service-icon">{salon.image}</div>
                 <h3>{salon.name}</h3>
-                <p>{salon.location}</p>
-                <p>★ {salon.rating}</p>
+                <p>📍 {salon.location}</p>
+                <p className="rating">★ {salon.rating}</p>
+
                 <div className="salon-details">
-                  <p>📍 {salon.address}</p>
+                  <p>{salon.address}</p>
                   <p>🕒 {salon.timings}</p>
-                  <button type="button" onClick={() => setSelectedSalon(salon)}>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSalon(salon);
+                      setShowPaymentNotice(false);
+                    }}
+                  >
                     View Details
                   </button>
                 </div>
@@ -191,23 +280,34 @@ function App() {
             ))}
           </div>
         </section>
+
+        {/* Selected Salon Details */}
         {selectedSalon && (
           <section className="section salon-detail-view">
             <h2>{selectedSalon.name}</h2>
-            <p>Address: {selectedSalon.address}</p>
-            <p>Timings: {selectedSalon.timings}</p>
-            <p>Rating: {selectedSalon.rating}</p>
-            <p>{selectedSalon.description}</p>
-            <p>📞 {selectedSalon.phone}</p>
-            <h3>Available Services</h3>
 
+            <p>
+              <strong>Address:</strong> {selectedSalon.address}
+            </p>
+            <p>
+              <strong>Timings:</strong> {selectedSalon.timings}
+            </p>
+            <p>
+              <strong>Rating:</strong> ★ {selectedSalon.rating}
+            </p>
+            <p>{selectedSalon.description}</p>
+            <p>
+              <strong>Phone:</strong> {selectedSalon.phone}
+            </p>
+
+            <h3>Available Services</h3>
             <ul>
               {selectedSalon.services.map((service) => (
                 <li key={service}>{service}</li>
               ))}
             </ul>
-            <h3>Salon Gallery</h3>
 
+            <h3>Salon Gallery</h3>
             <div className="gallery-grid">
               {selectedSalon.gallery.map((photo, index) => (
                 <div className="gallery-item" key={index}>
@@ -215,15 +315,40 @@ function App() {
                 </div>
               ))}
             </div>
-            <button type="button" className="pay-btn">
-              Proceed to Pay
-            </button>
-            <button type="button" onClick={() => setSelectedSalon(null)}>
-              Close Details
-            </button>
+
+            <div className="detail-actions">
+              <button
+                type="button"
+                className="pay-btn"
+                onClick={() => setShowPaymentNotice(true)}
+              >
+                Proceed to Pay
+              </button>
+
+              <button
+                type="button"
+                className="close-btn"
+                onClick={() => {
+                  setSelectedSalon(null);
+                  setShowPaymentNotice(false);
+                }}
+              >
+                Close Details
+              </button>
+            </div>
+
+            {showPaymentNotice && (
+              <p className="payment-notice">
+                Payment gateway integration is pending.
+              </p>
+            )}
           </section>
         )}
       </main>
+
+      <footer className="footer">
+        <p>© 2026 GLOWUP. All rights reserved.</p>
+      </footer>
     </div>
   );
 }
