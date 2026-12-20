@@ -5,42 +5,42 @@ const stylistSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      trim: true,
     },
-    profileImage: {
+    role: String,
+    experience: String,
+
+    category: {
       type: String,
-      default: "",
+      enum: ["Men", "Women", "Children"],
+      required: true,
     },
-    experience: {
-      type: Number,
-      default: 0,
+
+    subcategory: {
+      type: String,
+      enum: ["Hair Care", "Body Care"],
+      required: true,
     },
-    specialization: {
-      type: [String],
-      default: [],
-    },
+
+    specialization: [String],
     rating: {
       type: Number,
       default: 0,
     },
-    bio: {
-      type: String,
-      default: "",
+    reviews: {
+      type: Number,
+      default: 0,
     },
+    about: String,
+    photo: String,
+    certifications: [String],
+    professionalGallery: [String],
     services: [
       {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Service",
+        name: String,
+        price: Number,
+        duration: String,
       },
     ],
-    workPhotos: {
-      type: [String],
-      default: [],
-    },
-    certificates: {
-      type: [String],
-      default: [],
-    },
   },
   { timestamps: true },
 );

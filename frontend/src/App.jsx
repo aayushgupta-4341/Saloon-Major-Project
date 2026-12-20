@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 
 const stylist = {
@@ -90,10 +90,52 @@ const salons = [
 function App() {
   const [selectedSalon, setSelectedSalon] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
+  const [cart, setCart] = useState([]);
   const [showCertifications, setShowCertifications] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [showPaymentNotice, setShowPaymentNotice] = useState(false);
+  const [stylist, setStylist] = useState(null);
+  const [stylists, setStylists] = useState([]);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
+  useEffect(() => {
+    const fetchStylist = async () => {
+      try {
+        const response = await fetch("http://localhost:5000/api/stylists");
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch stylist data");
+        }
+
+        const result = await response.json();
+
+        if (result.data.length > 0) {
+          setStylists(result.data);
+          setStylist(result.data[0]);
+          setServices(result.data[0].services);
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStylist();
+  }, []);
+  if (loading) {
+    return <div className="container">Loading stylist...</div>;
+  }
+
+  if (error) {
+    return <div className="container">Error: {error}</div>;
+  }
+
+  if (!stylist) {
+    return <div className="container">No stylist found.</div>;
+  }
   return (
     <div className="salon-app">
       <header className="navbar">
@@ -104,6 +146,7 @@ function App() {
         <nav>
           <a href="#profile">Stylist</a>
           <a href="#services">Services</a>
+          <a href="#cart">Cart ({cart.length})</a>
           <a href="#gallery">Gallery</a>
           <a href="#salons">Salons</a>
         </nav>
@@ -111,11 +154,57 @@ function App() {
 
       <main className="container" id="home">
         <p className="breadcrumb">Home / Stylists / Profile</p>
+        {/* Stylist List */}
+        <section className="section" id="stylist-list">
+          <div className="section-heading">
+            <div>
+              <h2>Our Stylists</h2>
+              <p>Choose your preferred professional stylist</p>
+            </div>
+          </div>
 
+          <div className="service-grid">
+            {stylists.map((item) => (
+              <div
+                className={`service-card ${
+                  stylist._id === item._id ? "selected-stylist" : ""
+                }`}
+                key={item._id}
+              >
+                <div className="service-icon">💇‍♀️</div>
+                <h3>{item.name}</h3>
+                <p>{item.role}</p>
+                <p>{item.experience}</p>
+                <p className="rating">
+                  ★ {item.rating} ({item.reviews} Reviews)
+                </p>
+                <button
+                  type="button"
+                  className="view-details-btn"
+                  onClick={() => {
+                    console.log("Selected stylist:", item.name);
+                    setStylist(item);
+                    setServices(item.services || []);
+                    setSelectedService(null);
+                    setShowCertifications(false);
+                    setShowGallery(false);
+                  }}
+                >
+                  View Details →
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
         {/* Stylist Profile */}
         <section className="profile-card" id="profile">
-          <div className="profile-avatar">PS</div>
-
+          <div className="profile-avatar">
+            {stylist.name
+              .split(" ")
+              .map((word) => word[0])
+              .join("")
+              .toUpperCase()}
+          </div>
           <div className="profile-info">
             <span className="available">● Available</span>
             <h1>{stylist.name}</h1>
@@ -165,11 +254,15 @@ function App() {
               <div className="extra-content">
                 <h3>Professional Gallery</h3>
                 <div className="gallery-grid">
-                  {stylist.gallery.map((photo, index) => (
-                    <div className="gallery-item" key={index}>
-                      <div className="gallery-placeholder">{photo}</div>
-                    </div>
-                  ))}
+                  {stylist.professionalGallery?.length > 0 ? (
+                    stylist.professionalGallery.map((image, index) => (
+                      <div className="gallery-item" key={index}>
+                        <img src={image} alt={`Gallery ${index + 1}`} />
+                      </div>
+                    ))
+                  ) : (
+                    <p>No gallery photos available yet.</p>
+                  )}
                 </div>
               </div>
             )}
@@ -188,17 +281,36 @@ function App() {
           <div className="service-grid">
             {services.map((service) => (
               <div className="service-card" key={service.name}>
-                <div className="service-icon">{service.icon}</div>
+                <div className="service-icon">
+                  {service.name === "Hair Cut"
+                    ? "✂️"
+                    : service.name === "Hair Coloring"
+                      ? "🎨"
+                      : service.name === "Facial"
+                        ? "✨"
+                        : "💄"}
+                </div>
                 <h3>{service.name}</h3>
                 <p>{service.duration}</p>
 
                 <div className="service-bottom">
-                  <strong>{service.price}</strong>
+                  <strong>
+                    ₹{Number(service.price).toLocaleString("en-IN")}
+                  </strong>
                   <button
                     type="button"
                     onClick={() => setSelectedService(service)}
                   >
                     View
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCart((prevCart) => [...prevCart, service]);
+                      alert(`${service.name} added to cart!`);
+                    }}
+                  >
+                    Add to Cart
                   </button>
                 </div>
               </div>
@@ -208,16 +320,59 @@ function App() {
           {selectedService && (
             <div className="detail-card">
               <h3>{selectedService.name}</h3>
-              <p>{selectedService.description}</p>
+              <p>
+                {selectedService.description ||
+                  `${selectedService.name} service by a professional stylist.`}
+              </p>
               <p>Duration: {selectedService.duration}</p>
-              <h3>{selectedService.price}</h3>
+              <h3>₹{Number(selectedService.price).toLocaleString("en-IN")}</h3>
               <button type="button" onClick={() => setSelectedService(null)}>
                 Close
               </button>
             </div>
           )}
         </section>
+        {/* Cart Section */}
+        <section id="cart" className="section">
+          <div className="section-heading">
+            <div>
+              <h2>My Cart ({cart.length})</h2>
+              <p>Your selected salon services</p>
+            </div>
+          </div>
 
+          {cart.length === 0 ? (
+            <p>Your cart is empty.</p>
+          ) : (
+            <div className="service-grid">
+              {cart.map((item, index) => (
+                <div className="service-card" key={index}>
+                  <h3>{item.name}</h3>
+                  <p>{item.duration}</p>
+                  <strong>₹{Number(item.price).toLocaleString("en-IN")}</strong>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCart((prevCart) =>
+                        prevCart.filter((_, i) => i !== index),
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <h3>
+            Total: ₹
+            {cart
+              .reduce((total, item) => total + Number(item.price), 0)
+              .toLocaleString("en-IN")}
+          </h3>
+        </section>
         {/* Stylist Gallery */}
         <section id="gallery" className="section">
           <div className="section-heading">

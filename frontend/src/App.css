@@ -465,3 +465,69 @@ button {
     width: 100%;
   }
 }
+.view-details-btn {
+  background: linear-gradient(135deg, #e75480, #c2185b);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 12px;
+}
+
+.view-details-btn:hover {
+  background: linear-gradient(135deg, #c2185b, #ad1457);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(194, 24, 91, 0.25);
+}
+#stylist-list .service-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  border: 1px solid #f3dce5;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+#stylist-list .service-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+}
+
+#stylist-list .service-icon {
+  font-size: 42px;
+  margin-bottom: 12px;
+}
+
+#stylist-list .service-card h3 {
+  color: #c2185b;
+  margin-bottom: 8px;
+}
+#stylist-list .selected-stylist {
+  border: 2px solid #c2185b;
+  box-shadow: 0 8px 25px rgba(194, 24, 91, 0.18);
+}
+#cart .service-card button {
+  background: linear-gradient(135deg, #e75480, #c2185b);
+  color: #fff;
+  border: none;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 15px;
+  transition: all 0.3s ease;
+}
+
+#cart .service-card button:hover {
+  background: linear-gradient(135deg, #c2185b, #ad1457);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(194, 24, 91, 0.25);
+}
