@@ -112,7 +112,7 @@ const bookingOverview = [
   { day: "Sun", count: 16 },
 ];
 
-function AdminDashboard() {
+function AdminDashboard({ admin, token, onLogout }) {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -178,19 +178,18 @@ function AdminDashboard() {
             <div className="admin-avatar">A</div>
 
             <div>
-              <h4>Administrator</h4>
+              <h4>{admin?.name || "Administrator"}</h4>
               <p>Platform Management</p>
             </div>
           </div>
 
           <button
-            type="button"
-            className="admin-logout"
-            disabled
-            title="Available after admin authentication integration"
-          >
-            <span>{"\u21AA"}</span> Logout
-          </button>
+  type="button"
+  className="admin-logout"
+  onClick={onLogout}
+>
+  <span>{"\u21AA"}</span> Logout
+</button>
         </div>
       </aside>
 
@@ -220,7 +219,7 @@ function AdminDashboard() {
             <div className="admin-avatar">A</div>
 
             <div>
-              <strong>Admin</strong>
+              <strong>{admin?.name || "Admin"}</strong>
               <p>Administrator</p>
             </div>
           </div>
