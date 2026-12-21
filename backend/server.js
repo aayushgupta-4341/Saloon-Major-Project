@@ -1,19 +1,31 @@
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
-
 const connectDB = require("./config/db");
+
 const categoryRoutes = require("./routes/categoryRoutes");
+const stylistRoutes = require("./routes/stylistRoutes");
+const salonRoutes = require("./routes/salonRoutes");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
+// Category Routes
 app.use("/api/categories", categoryRoutes);
 
+// Stylist Routes
+app.use("/api/stylists", stylistRoutes);
+
+// Salon Routes
+app.use("/api/salons", salonRoutes);
+
+app.get("/test-salon", (req, res) => {
+  res.send("Salon test working");
+});
+
 app.get("/", (req, res) => {
-  res.send("Salon API running");
+  res.send("Salon API is running");
 });
 
 const PORT = process.env.PORT || 5000;
