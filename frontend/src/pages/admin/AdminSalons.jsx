@@ -1,208 +1,275 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import "./Admin.css";
 
-// Temporary salon records for development
-const initialSalons = [
-  {
-    id: "SAL001",
-    name: "Style Studio",
-    owner: "Demo Owner One",
-    mobile: "90000XXXXX",
-    location: "Hyderabad",
-    branches: 2,
-    stylists: 5,
-    joined: "17 Dec 2026",
-    status: "Approved",
-  },
-  {
-    id: "SAL002",
-    name: "Glow Salon",
-    owner: "Demo Owner Two",
-    mobile: "91000XXXXX",
-    location: "Kukatpally",
-    branches: 1,
-    stylists: 4,
-    joined: "18 Dec 2026",
-    status: "Approved",
-  },
-  {
-    id: "SAL003",
-    name: "Elegance Salon",
-    owner: "Demo Owner Three",
-    mobile: "92000XXXXX",
-    location: "Madhapur",
-    branches: 1,
-    stylists: 3,
-    joined: "19 Dec 2026",
-    status: "Pending",
-  },
-  {
-    id: "SAL004",
-    name: "Blush Beauty Studio",
-    owner: "Demo Owner Four",
-    mobile: "93000XXXXX",
-    location: "Secunderabad",
-    branches: 2,
-    stylists: 6,
-    joined: "19 Dec 2026",
-    status: "Pending",
-  },
-  {
-    id: "SAL005",
-    name: "Urban Looks",
-    owner: "Demo Owner Five",
-    mobile: "94000XXXXX",
-    location: "Ameerpet",
-    branches: 1,
-    stylists: 3,
-    joined: "18 Dec 2026",
-    status: "Suspended",
-  },
-  {
-    id: "SAL006",
-    name: "Beauty Lounge",
-    owner: "Demo Owner Six",
-    mobile: "95000XXXXX",
-    location: "Gachibowli",
-    branches: 2,
-    stylists: 7,
-    joined: "20 Dec 2026",
-    status: "Approved",
-  },
-];
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-// Status badge colors
+const PAGE_LIMIT = 10;
+
+// Format salon status
 const getStatusClass = (status) => {
   switch (status) {
-    case "Approved":
+    case "AA":
       return "confirmed";
-    case "Pending":
-      return "requested";
-    case "Suspended":
+    case "IA":
       return "cancelled";
     default:
       return "";
   }
 };
 
-function AdminSalons() {
-  const [salons, setSalons] = useState(initialSalons);
+// Format salon type
+const formatType = (type) => {
+  switch (type) {
+    case "UNISEX":
+      return "Unisex";
+    case "MEN":
+      return "Men";
+    case "WOMEN":
+      return "Women";
+    default:
+      return "Not available";
+  }
+};
+
+// Format date
+const formatDate = (date) => {
+  if (!date) return "Not available";
+
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+// Format location
+const formatLocation = (address) => {
+  if (!address) return "Not available";
+
+  return (
+    [address.area, address.city, address.state]
+      .filter(Boolean)
+      .join(", ") || "Not available"
+  );
+};
+
+// Format complete address
+const formatAddress = (address) => {
+  if (!address) return "Not available";
+
+  return (
+    [
+      address.line1,
+      address.area,
+      address.city,
+      address.state,
+      address.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ") || "Not available"
+  );
+};
+
+function AdminSalons({ token, onLogout }) {
+  const [salons, setSalons] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [availability, setAvailability] = useState(null);
+
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+
   const [selectedSalon, setSelectedSalon] = useState(null);
-  const [confirmAction, setConfirmAction] = useState(null);
-  const [message, setMessage] = useState("");
 
-  // Calculate salon statistics
-  const totalSalons = salons.length;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);
 
-  const approvedSalons = salons.filter(
-    (salon) => salon.status === "Approved"
-  ).length;
+  const [integrationPending, setIntegrationPending] =
+    useState(false);
 
-  const pendingSalons = salons.filter(
-    (salon) => salon.status === "Pending"
-  ).length;
+  const [resultsComplete, setResultsComplete] =
+    useState(false);
 
-  const suspendedSalons = salons.filter(
-    (salon) => salon.status === "Suspended"
-  ).length;
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Fetch salons from protected API
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      setError("Admin authentication required.");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+    setSelectedSalon(null);
+
+    const fetchSalons = async () => {
+      try {
+        const params = new URLSearchParams({
+          search: search.trim(),
+          status: statusFilter,
+          type: typeFilter,
+          page: String(page),
+          limit: String(PAGE_LIMIT),
+        });
+
+        const response = await fetch(
+          `${API_URL}/api/admin/salons?${params.toString()}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (
+          response.status === 401 ||
+          response.status === 403
+        ) {
+          onLogout?.();
+          return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to fetch salons"
+          );
+        }
+
+        if (!Array.isArray(data.salons) || !data.stats) {
+          throw new Error("Invalid Salon API response");
+        }
+
+        if (controller.signal.aborted) return;
+
+        setSalons(data.salons);
+        setStats(data.stats);
+        setAvailability(data.availability);
+        setIntegrationPending(
+          Boolean(data.integrationPending)
+        );
+        setResultsComplete(
+          Boolean(data.resultsComplete)
+        );
+        setPagination(data.pagination);
+        setUpdatedAt(data.updatedAt);
+      } catch (err) {
+        if (
+          err.name === "AbortError" ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        setError(err.message || "Unable to fetch salons");
+        setSalons([]);
+        setStats(null);
+        setAvailability(null);
+        setPagination(null);
+        setUpdatedAt(null);
+        setIntegrationPending(false);
+        setResultsComplete(false);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    // Delay requests while typing
+    const timeout = setTimeout(fetchSalons, 300);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [
+    token,
+    search,
+    statusFilter,
+    typeFilter,
+    page,
+    refreshKey,
+    onLogout,
+  ]);
+
+  // Display unavailable statistics correctly
+  const getStatValue = (value) => {
+    if (loading) return "...";
+
+    if (error || value === null || value === undefined) {
+      return "\u2014";
+    }
+
+    return Number(value).toLocaleString("en-IN");
+  };
 
   const salonStats = [
     {
       title: "Total Salons",
-      value: totalSalons,
+      value: stats?.totalSalons,
       icon: "\u2702",
       color: "blue",
       description: "All registered salons",
     },
     {
-      title: "Approved Salons",
-      value: approvedSalons,
+      title: "Active Salons",
+      value: stats?.activeSalons,
       icon: "\u2713",
       color: "green",
-      description: "Approved businesses",
+      description: "Currently active salons",
     },
     {
       title: "Pending Approvals",
-      value: pendingSalons,
+      value: null,
       icon: "\u25F7",
       color: "orange",
-      description: "Awaiting admin approval",
+      description: "Approval integration pending",
     },
     {
-      title: "Suspended Salons",
-      value: suspendedSalons,
+      title: "Inactive Salons",
+      value: stats?.inactiveSalons,
       icon: "\u26A0",
       color: "purple",
-      description: "Suspended businesses",
+      description: "Currently inactive salons",
     },
   ];
-
-  // Search and filter
-  const filteredSalons = salons.filter((salon) => {
-    const searchValue = search.trim().toLowerCase();
-
-    const matchesSearch = [
-      salon.id,
-      salon.name,
-      salon.owner,
-      salon.location,
-      salon.mobile,
-    ].some((value) =>
-      value.toLowerCase().includes(searchValue)
-    );
-
-    const matchesStatus =
-      statusFilter === "All" ||
-      salon.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
 
   // Reset filters
   const resetFilters = () => {
     setSearch("");
-    setStatusFilter("All");
+    setStatusFilter("all");
+    setTypeFilter("all");
+    setPage(1);
   };
 
-  // Open confirmation popup
-  const requestStatusChange = (salon, newStatus, action) => {
-    setMessage("");
-
-    setConfirmAction({
-      salon,
-      newStatus,
-      action,
-    });
+  const refreshSalons = () => {
+    setRefreshKey((previous) => previous + 1);
   };
 
-  // Update salon status in demo data
-  const updateSalonStatus = () => {
-    if (!confirmAction) return;
+  const canGoPrevious =
+    !loading && !error && page > 1;
 
-    const { salon, newStatus } = confirmAction;
-
-    setSalons((previousSalons) =>
-      previousSalons.map((item) =>
-        item.id === salon.id
-          ? { ...item, status: newStatus }
-          : item
-      )
-    );
-
-    setSelectedSalon((previousSalon) =>
-      previousSalon?.id === salon.id
-        ? { ...previousSalon, status: newStatus }
-        : previousSalon
-    );
-
-    setMessage(
-      `${salon.name} status changed to ${newStatus}.`
-    );
-
-    setConfirmAction(null);
-  };
+  const canGoNext =
+    !loading &&
+    !error &&
+    resultsComplete &&
+    pagination?.totalPages != null &&
+    page < pagination.totalPages;
 
   return (
     <div className="admin-salons-page">
@@ -212,10 +279,84 @@ function AdminSalons() {
         <div>
           <h1>Salon Management</h1>
           <p>
-            Monitor registered salons and manage
-            salon approval requests.
+            Monitor registered salons and their
+            current operational status.
           </p>
         </div>
+      </section>
+
+      {/* API CONNECTION STATUS */}
+      <section
+        className="admin-panel"
+        style={{ marginBottom: "20px" }}
+      >
+        <div className="admin-panel-header">
+          <div>
+            <h3>Salon API Status</h3>
+
+            <p role="status">
+              {loading
+                ? "Fetching salon information..."
+                : error
+                ? "Unable to connect to Salon API"
+                : "Connected to protected Salon API"}
+            </p>
+
+            {updatedAt && (
+              <p style={{ marginTop: "6px" }}>
+                Last updated:{" "}
+                {new Date(updatedAt).toLocaleString(
+                  "en-IN"
+                )}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="admin-outline-button"
+            onClick={refreshSalons}
+            disabled={loading}
+          >
+            {loading ? "Loading..." : "Refresh"}
+          </button>
+        </div>
+
+        {error && (
+          <div
+            className="admin-demo-notice"
+            role="alert"
+          >
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && integrationPending && (
+          <div className="admin-demo-notice">
+            <strong>
+              Shared Salon Model Integration Pending
+            </strong>
+
+            <p style={{ marginTop: "6px" }}>
+              The Salon API is connected successfully.
+              Actual salon records will appear after the
+              shared Salon model is integrated.
+            </p>
+
+            <p style={{ marginTop: "6px" }}>
+              Salon model:{" "}
+              {availability?.salons
+                ? "Available"
+                : "Not integrated"}
+            </p>
+          </div>
+        )}
+
+        <p style={{ marginTop: "12px", fontSize: "13px" }}>
+          Approval, suspension and reactivation actions
+          will be enabled after the team finalizes the
+          salon approval workflow.
+        </p>
       </section>
 
       {/* STATISTICS CARDS */}
@@ -235,26 +376,11 @@ function AdminSalons() {
               </div>
             </div>
 
-            <h2>{stat.value}</h2>
+            <h2>{getStatValue(stat.value)}</h2>
             <p>{stat.description}</p>
           </article>
         ))}
       </section>
-
-      {/* SUCCESS MESSAGE */}
-      {message && (
-        <div className="admin-success-message" role="status">
-          <span>{message}</span>
-
-          <button
-            type="button"
-            onClick={() => setMessage("")}
-            aria-label="Dismiss message"
-          >
-            {"\u00D7"}
-          </button>
-        </div>
-      )}
 
       {/* REGISTERED SALONS */}
       <section className="admin-panel">
@@ -262,17 +388,19 @@ function AdminSalons() {
         <div className="admin-panel-header">
           <div>
             <h3>Registered Salons</h3>
-            <p>
-              Review and manage salon information
-            </p>
+            <p>Review salon information</p>
           </div>
 
           <span className="admin-panel-tag">
-            {filteredSalons.length} salons
+            {loading
+              ? "Loading..."
+              : error || !resultsComplete
+              ? "Count unavailable"
+              : `${pagination?.totalRecords ?? 0} salons`}
           </span>
         </div>
 
-        {/* SEARCH AND FILTER */}
+        {/* SEARCH AND FILTERS */}
         <div className="admin-filter-bar">
 
           <div className="admin-search-field">
@@ -283,11 +411,13 @@ function AdminSalons() {
             <input
               id="admin-salon-search"
               type="search"
-              placeholder="Search salon, owner or location..."
+              placeholder="Search name, phone or location..."
+              maxLength={100}
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
           </div>
 
@@ -299,14 +429,34 @@ function AdminSalons() {
             <select
               id="admin-salon-status"
               value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value)
-              }
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                setPage(1);
+              }}
             >
-              <option value="All">All Statuses</option>
-              <option value="Approved">Approved</option>
-              <option value="Pending">Pending</option>
-              <option value="Suspended">Suspended</option>
+              <option value="all">All Statuses</option>
+              <option value="AA">Active</option>
+              <option value="IA">Inactive</option>
+            </select>
+          </div>
+
+          <div className="admin-filter-field">
+            <label htmlFor="admin-salon-type">
+              Salon Type
+            </label>
+
+            <select
+              id="admin-salon-type"
+              value={typeFilter}
+              onChange={(event) => {
+                setTypeFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All Types</option>
+              <option value="UNISEX">Unisex</option>
+              <option value="MEN">Men</option>
+              <option value="WOMEN">Women</option>
             </select>
           </div>
 
@@ -327,21 +477,54 @@ function AdminSalons() {
               <tr>
                 <th>Salon ID</th>
                 <th>Salon Name</th>
-                <th>Owner</th>
+                <th>Type</th>
                 <th>Location</th>
-                <th>Branches</th>
-                <th>Stylists</th>
+                <th>Phone</th>
+                <th>Rating</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredSalons.length > 0 ? (
-                filteredSalons.map((salon) => (
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-state"
+                  >
+                    Loading salon records...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-state"
+                  >
+                    Unable to load salon records.
+                    Please try refreshing.
+                  </td>
+                </tr>
+              ) : integrationPending ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="admin-empty-state"
+                  >
+                    Salon records will be available after
+                    shared model integration.
+                  </td>
+                </tr>
+              ) : salons.length > 0 ? (
+                salons.map((salon) => (
                   <tr key={salon.id}>
 
-                    <td>{salon.id}</td>
+                    <td title={salon.id}>
+                      {salon.id
+                        ? `${salon.id.slice(-8)}`
+                        : "\u2014"}
+                    </td>
 
                     <td>
                       <div className="admin-user-name">
@@ -353,10 +536,19 @@ function AdminSalons() {
                       </div>
                     </td>
 
-                    <td>{salon.owner}</td>
-                    <td>{salon.location}</td>
-                    <td>{salon.branches}</td>
-                    <td>{salon.stylists}</td>
+                    <td>{formatType(salon.type)}</td>
+
+                    <td>
+                      {formatLocation(salon.address)}
+                    </td>
+
+                    <td>{salon.phone || "\u2014"}</td>
+
+                    <td>
+                      {salon.rating?.average != null
+                        ? `${salon.rating.average} / 5`
+                        : "\u2014"}
+                    </td>
 
                     <td>
                       <span
@@ -364,13 +556,13 @@ function AdminSalons() {
                           salon.status
                         )}`}
                       >
-                        {salon.status}
+                        {salon.statusLabel ||
+                          "Not available"}
                       </span>
                     </td>
 
                     <td>
                       <div className="admin-salon-actions">
-
                         <button
                           type="button"
                           className="admin-outline-button"
@@ -380,57 +572,9 @@ function AdminSalons() {
                         >
                           View
                         </button>
-
-                        {salon.status === "Pending" && (
-                          <button
-                            type="button"
-                            className="admin-approve-button"
-                            onClick={() =>
-                              requestStatusChange(
-                                salon,
-                                "Approved",
-                                "Approve"
-                              )
-                            }
-                          >
-                            Approve
-                          </button>
-                        )}
-
-                        {salon.status === "Approved" && (
-                          <button
-                            type="button"
-                            className="admin-suspend-button"
-                            onClick={() =>
-                              requestStatusChange(
-                                salon,
-                                "Suspended",
-                                "Suspend"
-                              )
-                            }
-                          >
-                            Suspend
-                          </button>
-                        )}
-
-                        {salon.status === "Suspended" && (
-                          <button
-                            type="button"
-                            className="admin-approve-button"
-                            onClick={() =>
-                              requestStatusChange(
-                                salon,
-                                "Approved",
-                                "Reactivate"
-                              )
-                            }
-                          >
-                            Reactivate
-                          </button>
-                        )}
-
                       </div>
                     </td>
+
                   </tr>
                 ))
               ) : (
@@ -447,8 +591,68 @@ function AdminSalons() {
           </table>
         </div>
 
-        <div className="admin-table-footer">
-          Showing {filteredSalons.length} of {totalSalons} salons
+        {/* PAGINATION */}
+        <div
+          className="admin-table-footer"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <span>
+            {loading
+              ? "Loading records..."
+              : error
+              ? "Records unavailable"
+              : resultsComplete
+              ? `Showing ${salons.length} of ${
+                  pagination?.totalRecords ?? 0
+                } matching salons`
+              : "Total records unavailable"}
+          </span>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+            }}
+          >
+            <button
+              type="button"
+              className="admin-outline-button"
+              disabled={!canGoPrevious}
+              onClick={() =>
+                setPage((previous) =>
+                  Math.max(1, previous - 1)
+                )
+              }
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {page}
+              {resultsComplete &&
+              pagination?.totalPages > 0
+                ? ` of ${pagination.totalPages}`
+                : ""}
+            </span>
+
+            <button
+              type="button"
+              className="admin-outline-button"
+              disabled={!canGoNext}
+              onClick={() =>
+                setPage((previous) => previous + 1)
+              }
+            >
+              Next
+            </button>
+          </div>
         </div>
       </section>
 
@@ -492,14 +696,19 @@ function AdminSalons() {
               </div>
 
               <h2>{selectedSalon.name}</h2>
-              <p>{selectedSalon.location}</p>
+
+              <p>
+                {formatLocation(selectedSalon.address)}
+              </p>
             </div>
 
             <div className="admin-user-details-grid">
 
               <div>
                 <label>Salon ID</label>
-                <p>{selectedSalon.id}</p>
+                <p style={{ overflowWrap: "anywhere" }}>
+                  {selectedSalon.id}
+                </p>
               </div>
 
               <div>
@@ -508,33 +717,62 @@ function AdminSalons() {
               </div>
 
               <div>
-                <label>Owner Name</label>
-                <p>{selectedSalon.owner}</p>
+                <label>Salon Type</label>
+                <p>{formatType(selectedSalon.type)}</p>
               </div>
 
               <div>
-                <label>Mobile Number</label>
-                <p>{selectedSalon.mobile}</p>
+                <label>Phone Number</label>
+                <p>
+                  {selectedSalon.phone || "Not available"}
+                </p>
               </div>
 
               <div>
-                <label>Location</label>
-                <p>{selectedSalon.location}</p>
+                <label>Address</label>
+                <p>
+                  {formatAddress(selectedSalon.address)}
+                </p>
               </div>
 
               <div>
                 <label>Registered Date</label>
-                <p>{selectedSalon.joined}</p>
+                <p>
+                  {formatDate(selectedSalon.createdAt)}
+                </p>
               </div>
 
               <div>
-                <label>Total Branches</label>
-                <p>{selectedSalon.branches}</p>
+                <label>Opening Time</label>
+                <p>
+                  {selectedSalon.openingTime ||
+                    "Not available"}
+                </p>
               </div>
 
               <div>
-                <label>Total Stylists</label>
-                <p>{selectedSalon.stylists}</p>
+                <label>Closing Time</label>
+                <p>
+                  {selectedSalon.closingTime ||
+                    "Not available"}
+                </p>
+              </div>
+
+              <div>
+                <label>Average Rating</label>
+                <p>
+                  {selectedSalon.rating?.average != null
+                    ? `${selectedSalon.rating.average} / 5`
+                    : "Not available"}
+                </p>
+              </div>
+
+              <div>
+                <label>Total Reviews</label>
+                <p>
+                  {selectedSalon.rating?.count ??
+                    "Not available"}
+                </p>
               </div>
 
               <div>
@@ -545,9 +783,23 @@ function AdminSalons() {
                     selectedSalon.status
                   )}`}
                 >
-                  {selectedSalon.status}
+                  {selectedSalon.statusLabel ||
+                    "Not available"}
                 </span>
               </div>
+
+              <div>
+                <label>Approval Status</label>
+                <p>Integration pending</p>
+              </div>
+
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label>About Salon</label>
+                <p>
+                  {selectedSalon.about || "Not available"}
+                </p>
+              </div>
+
             </div>
 
             <div className="admin-modal-footer">
@@ -557,89 +809,6 @@ function AdminSalons() {
                 onClick={() => setSelectedSalon(null)}
               >
                 Close
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* STATUS CHANGE CONFIRMATION */}
-      {confirmAction && (
-        <div
-          className="admin-modal-overlay"
-          onClick={() => setConfirmAction(null)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setConfirmAction(null);
-            }
-          }}
-        >
-          <section
-            className="admin-modal admin-confirm-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="salon-confirm-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="admin-modal-header">
-              <h3 id="salon-confirm-title">
-                Confirm {confirmAction.action}
-              </h3>
-
-              <button
-                type="button"
-                className="admin-modal-close"
-                onClick={() => setConfirmAction(null)}
-                aria-label="Close confirmation"
-              >
-                {"\u00D7"}
-              </button>
-            </div>
-
-            <div className="admin-confirm-content">
-              <div className="admin-confirm-icon">
-                {"\u26A0"}
-              </div>
-
-              <h3>
-                {confirmAction.action}{" "}
-                {confirmAction.salon.name}?
-              </h3>
-
-              <p>
-                Are you sure you want to change this
-                salon's status to{" "}
-                <strong>
-                  {confirmAction.newStatus}
-                </strong>
-                ?
-              </p>
-
-              <p className="admin-confirm-note">
-                This action affects sample data only.
-              </p>
-            </div>
-
-            <div className="admin-modal-footer">
-              <button
-                type="button"
-                className="admin-outline-button"
-                onClick={() => setConfirmAction(null)}
-                autoFocus
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                className={
-                  confirmAction.newStatus === "Suspended"
-                    ? "admin-suspend-button"
-                    : "admin-approve-button"
-                }
-                onClick={updateSalonStatus}
-              >
-                Confirm {confirmAction.action}
               </button>
             </div>
           </section>

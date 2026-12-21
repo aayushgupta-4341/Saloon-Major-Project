@@ -1,10 +1,14 @@
-﻿import { useState } from "react";
+﻿
+import { useState, useEffect } from "react";
 import "./Admin.css";
 import AdminUsers from "./AdminUsers.jsx";
 import AdminSalons from "./AdminSalons.jsx";
 import AdminBookings from "./AdminBookings.jsx";
 import AdminCategories from "./AdminCategories.jsx";
 import AdminPayments from "./AdminPayments.jsx";
+
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const navigation = [
   { name: "Dashboard", icon: "\u25A6" },
@@ -18,28 +22,28 @@ const navigation = [
 const stats = [
   {
     title: "Total Users",
-    value: 240,
+    key: "totalUsers",
     icon: "\u2659",
     color: "blue",
-    description: "Registered users",
+    description: "Registered customers and stylists",
   },
   {
     title: "Total Salons",
-    value: 36,
+    key: "totalSalons",
     icon: "\u2702",
     color: "green",
     description: "Registered salons",
   },
   {
     title: "Total Bookings",
-    value: 128,
+    key: "totalBookings",
     icon: "\u25A3",
     color: "orange",
     description: "All appointments",
   },
   {
     title: "Pending Approvals",
-    value: 8,
+    key: "pendingApprovals",
     icon: "\u25F7",
     color: "purple",
     description: "Awaiting approval",
@@ -116,9 +120,134 @@ function AdminDashboard({ admin, token, onLogout }) {
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Dashboard API states
+  const [dashboardStats, setDashboardStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Fetch protected dashboard statistics
+  useEffect(() => {
+    if (activePage !== "Dashboard" || !token) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchDashboardStats = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await fetch(
+          `${API_URL}/api/admin/dashboard`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        if (
+          response.status === 401 ||
+          response.status === 403
+        ) {
+          onLogout();
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            "Unable to fetch dashboard statistics."
+          );
+        }
+
+        const data = await response.json();
+
+        if (!data.stats || typeof data.stats !== "object") {
+          throw new Error("Invalid dashboard response.");
+        }
+
+        if (!controller.signal.aborted) {
+          setDashboardStats(data.stats);
+          setUpdatedAt(data.updatedAt || null);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setDashboardStats(null);
+          setUpdatedAt(null);
+
+          setError(
+            err.message === "Failed to fetch"
+              ? "Unable to connect to the backend server."
+              : err.message
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchDashboardStats();
+
+    return () => controller.abort();
+  }, [activePage, token, refreshKey, onLogout]);
+
   const selectPage = (page) => {
     setActivePage(page);
     setSidebarOpen(false);
+  };
+
+  const refreshDashboard = () => {
+    setRefreshKey((previous) => previous + 1);
+  };
+
+  const getStatValue = (key) => {
+    if (loading) {
+      return "...";
+    }
+
+    if (error) {
+      return "\u2014";
+    }
+
+    const stat = dashboardStats?.[key];
+
+    if (
+      !stat?.available ||
+      typeof stat.count !== "number"
+    ) {
+      return "\u2014";
+    }
+
+    return stat.count.toLocaleString("en-IN");
+  };
+
+  const getStatDescription = (stat) => {
+    if (loading) {
+      return "Loading statistics...";
+    }
+
+    if (error) {
+      return "Unable to load data";
+    }
+
+    const result = dashboardStats?.[stat.key];
+
+    if (!result?.available) {
+      return result?.reason || "Integration pending";
+    }
+
+    return stat.description;
   };
 
   return (
@@ -184,12 +313,12 @@ function AdminDashboard({ admin, token, onLogout }) {
           </div>
 
           <button
-  type="button"
-  className="admin-logout"
-  onClick={onLogout}
->
-  <span>{"\u21AA"}</span> Logout
-</button>
+            type="button"
+            className="admin-logout"
+            onClick={onLogout}
+          >
+            <span>{"\u21AA"}</span> Logout
+          </button>
         </div>
       </aside>
 
@@ -229,8 +358,13 @@ function AdminDashboard({ admin, token, onLogout }) {
 
           {/* DEVELOPMENT NOTICE */}
           <div className="admin-demo-notice">
-            Development Preview - Sample data only.
-            Backend integration is pending.
+            {activePage === "Dashboard"
+              ? "Development Preview - Statistics are connected to the API. Shared model integration is pending. Charts and lists below contain sample data."
+              : activePage === "Users"
+              ? "User Management - Connected to the protected Users API. Shared model integration is pending."
+              : activePage === "Salons"
+              ? "Salon Management - Connected to the protected Salon API. Shared model and approval workflow integration are pending."
+              : "Development Preview - Sample data only. Backend integration is pending."}
           </div>
 
           {/* DASHBOARD PAGE */}
@@ -257,8 +391,61 @@ function AdminDashboard({ admin, token, onLogout }) {
                 </span>
               </section>
 
+              {/* API CONNECTION STATUS */}
+              <section
+                className="admin-panel"
+                style={{ marginBottom: "24px" }}
+              >
+                <div className="admin-panel-header">
+                  <div>
+                    <h3>Dashboard Statistics</h3>
+
+                    <p role="status">
+                      {loading
+                        ? "Fetching dashboard statistics..."
+                        : error
+                        ? "Dashboard API unavailable"
+                        : "Dashboard API connected"}
+                    </p>
+
+                    {!loading && !error && updatedAt && (
+                      <p>
+                        Last updated:{" "}
+                        {new Date(updatedAt).toLocaleString(
+                          "en-IN"
+                        )}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="admin-outline-button"
+                    onClick={refreshDashboard}
+                    disabled={loading}
+                  >
+                    {loading ? "Loading..." : "Refresh"}
+                  </button>
+                </div>
+
+                {error && (
+                  <p
+                    role="alert"
+                    style={{
+                      color: "#dc2626",
+                      marginTop: "10px",
+                    }}
+                  >
+                    {error}
+                  </p>
+                )}
+              </section>
+
               {/* STATISTICS CARDS */}
-              <section className="admin-stats-grid">
+              <section
+                className="admin-stats-grid"
+                aria-busy={loading}
+              >
                 {stats.map((stat) => (
                   <article
                     className="admin-stat-card"
@@ -274,8 +461,9 @@ function AdminDashboard({ admin, token, onLogout }) {
                       </div>
                     </div>
 
-                    <h2>{stat.value}</h2>
-                    <p>{stat.description}</p>
+                    <h2>{getStatValue(stat.key)}</h2>
+
+                    <p>{getStatDescription(stat)}</p>
                   </article>
                 ))}
               </section>
@@ -283,7 +471,7 @@ function AdminDashboard({ admin, token, onLogout }) {
               {/* BOOKING OVERVIEW AND APPROVALS */}
               <section className="admin-overview-grid">
 
-                {/* BOOKING CHART */}
+                {/* BOOKING CHART - SAMPLE DATA */}
                 <article className="admin-panel">
                   <div className="admin-panel-header">
                     <div>
@@ -321,13 +509,17 @@ function AdminDashboard({ admin, token, onLogout }) {
                   </div>
                 </article>
 
-                {/* SALON APPROVALS */}
+                {/* SALON APPROVALS - SAMPLE DATA */}
                 <article className="admin-panel">
                   <div className="admin-panel-header">
                     <div>
                       <h3>Pending Salon Approvals</h3>
-                      <p>Recently submitted applications</p>
+                      <p>Sample salon applications</p>
                     </div>
+
+                    <span className="admin-panel-tag">
+                      Sample data
+                    </span>
                   </div>
 
                   <div className="admin-approval-list">
@@ -363,12 +555,12 @@ function AdminDashboard({ admin, token, onLogout }) {
                 </article>
               </section>
 
-              {/* RECENT BOOKINGS */}
+              {/* RECENT BOOKINGS - SAMPLE DATA */}
               <section className="admin-panel">
                 <div className="admin-panel-header">
                   <div>
                     <h3>Recent Bookings</h3>
-                    <p>Latest appointments on the platform</p>
+                    <p>Sample appointment records</p>
                   </div>
 
                   <button
@@ -419,17 +611,21 @@ function AdminDashboard({ admin, token, onLogout }) {
 
           /* USER MANAGEMENT PAGE */
           ) : activePage === "Users" ? (
-            <AdminUsers />
+            <AdminUsers token={token} onLogout={onLogout} />
 
+          /* SALON MANAGEMENT PAGE */
           ) : activePage === "Salons" ? (
-            <AdminSalons />
+            <AdminSalons token={token} onLogout={onLogout} />
 
+          /* BOOKING MANAGEMENT PAGE */
           ) : activePage === "Bookings" ? (
             <AdminBookings />
 
+          /* CATEGORY MANAGEMENT PAGE */
           ) : activePage === "Categories" ? (
             <AdminCategories />
 
+          /* PAYMENT MANAGEMENT PAGE */
           ) : activePage === "Payments" ? (
             <AdminPayments />
 
@@ -471,6 +667,3 @@ function AdminDashboard({ admin, token, onLogout }) {
 }
 
 export default AdminDashboard;
-
-
-
