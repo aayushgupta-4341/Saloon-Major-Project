@@ -59,10 +59,8 @@ export default function OrderHistoryPage() {
               <p><strong>{formatDateTime(b.scheduledAt)}</strong></p>
               <p className="muted">{b.services.map((s) => s.name).join(', ')} · {formatRupees(b.totalAmount)}</p>
               {b.status === 'REJECTED' && b.rejectionReason && <p className="muted">Reason: {b.rejectionReason}</p>}
-              {b.status === 'RESCHEDULE_PROPOSED' ? (
+              {b.status === 'RESCHEDULE_PROPOSED' && (
                 <Link className="btn" to={`/appointments/${b._id}/reschedule`}>Review new time</Link>
-              ) : (
-                <Link className="btn btn-ghost" to={`/appointments/${b._id}/status`}>View details</Link>
               )}
             </li>
           ))}
