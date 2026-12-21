@@ -11,6 +11,12 @@ function Home() {
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
 
+  const handleCategorySelect = (category) => {
+    setSelectedCategory(category);
+    setSelectedSubcategory("");
+    setShowCart(false);
+  };
+
   return (
     <div className="home-page">
       <nav className="navbar">
@@ -71,12 +77,7 @@ function Home() {
           </section>
 
           <div id="categories">
-            <Categories
-              onSelectCategory={(category) => {
-                setSelectedCategory(category);
-                setSelectedSubcategory("");
-              }}
-            />
+            <Categories onSelectCategory={handleCategorySelect} />
           </div>
 
           {selectedCategory && !selectedSubcategory && (

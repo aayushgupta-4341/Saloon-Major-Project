@@ -2,28 +2,28 @@ const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
 
+const categoryRoutes = require("./routes/categoryRoutes");
+const stylistRoutes = require("./routes/stylistRoutes");
+const salonRoutes = require("./routes/salonRoutes");
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
+// Category Routes
+app.use("/api/categories", categoryRoutes);
+
 // Stylist Routes
-const stylistRoutes = require("./routes/stylistRoutes");
 app.use("/api/stylists", stylistRoutes);
 
-const salonRoutes = require("./routes/salonRoutes");
-console.log("Salon Routes Loaded:", typeof salonRoutes);
-app.use(
-  "/api/salons",
-  (req, res, next) => {
-    console.log("Salon API Request:", req.method, req.url);
-    next();
-  },
-  salonRoutes,
-);
+// Salon Routes
+app.use("/api/salons", salonRoutes);
+
 app.get("/test-salon", (req, res) => {
   res.send("Salon test working");
 });
+
 app.get("/", (req, res) => {
   res.send("Salon API is running");
 });
