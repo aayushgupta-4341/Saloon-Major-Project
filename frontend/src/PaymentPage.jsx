@@ -6,7 +6,7 @@ export const ADVANCE_PERCENT = 50;
 async function submitPayment(payload) {
 
 await new Promise((r) => setTimeout(r, 800)); 
-  return { ok: Flase, ...payload };
+  return { ok: true, ...payload };
 }
 
 export default function PaymentPage({ total = 0, appointmentId, onPaid, onBack }) {
