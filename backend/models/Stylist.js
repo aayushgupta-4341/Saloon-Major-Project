@@ -9,6 +9,19 @@ const stylistSchema = new mongoose.Schema(
     role: String,
     experience: String,
 
+    // Optional Salon Reference
+    salonId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Salon",
+      required: false,
+    },
+
+    // Optional Phone Number
+    phone: {
+      type: String,
+      required: false,
+    },
+
     category: {
       type: String,
       enum: ["Men", "Women", "Children"],

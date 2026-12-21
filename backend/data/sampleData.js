@@ -1,6 +1,8 @@
 const stylists = [
   {
     name: "Priya",
+    salonId: "6b2781db8320b1055ba58deb",
+    phone: "",
     role: "Senior Hair Stylist",
     experience: "5 Years",
     category: "Women",
@@ -11,7 +13,11 @@ const stylists = [
     about: "Experienced hair stylist.",
     photo: "",
     certifications: ["Professional Hair Styling"],
-    professionalGallery: [],
+    professionalGallery: [
+      "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500",
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=500",
+      "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=500",
+    ],
     services: [
       { name: "Hair Cut", price: 300, duration: "30 mins" },
       { name: "Hair Coloring", price: 1500, duration: "90 mins" },
@@ -19,6 +25,8 @@ const stylists = [
   },
   {
     name: "Divya",
+    salonId: "6b2781db8320b1055ba58deb",
+    phone: "",
     role: "Skin Care Specialist",
     experience: "4 Years",
     category: "Women",
@@ -34,6 +42,8 @@ const stylists = [
   },
   {
     name: "Anitha",
+    salonId: "6b2781db8320b1055ba58deb",
+    phone: "",
     role: "Bridal Makeup Artist",
     experience: "6 Years",
     category: "Women",

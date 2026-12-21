@@ -2,10 +2,14 @@ import { useState } from "react";
 import Categories from "./categories.jsx";
 import StylistList from "./StylistList.jsx";
 import Subcategories from "./Subcategories.jsx";
+import SalonList from "./SalonList.jsx";
+import Cart from "./Cart.jsx";
 
 function Home() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
+  const [cart, setCart] = useState([]);
+  const [showCart, setShowCart] = useState(false);
 
   return (
     <div className="home-page">
@@ -13,59 +17,93 @@ function Home() {
         <h2 className="logo">Rent a Chair</h2>
 
         <div className="nav-links">
-          <a href="#home">Home</a>
-          <a href="#categories">Categories</a>
+          <a href="#home" onClick={() => setShowCart(false)}>
+            Home
+          </a>
+
+          <a href="#categories" onClick={() => setShowCart(false)}>
+            Categories
+          </a>
+
           <a
-              href="#stylists"
-             onClick={() => {
-                              setSelectedCategory("All");
-                              setSelectedSubcategory("All");
-                            }}
-            >
-              Stylists
-            </a>
+            href="#stylists"
+            onClick={() => {
+              setShowCart(false);
+              setSelectedCategory("All");
+              setSelectedSubcategory("All");
+            }}
+          >
+            Stylists
+          </a>
         </div>
+
+        <button className="cart-nav-btn" onClick={() => setShowCart(true)}>
+          🛒 Cart ({cart.length})
+        </button>
 
         <button className="login-btn">Login</button>
       </nav>
 
-      <section className="hero-section" id="home">
-        <div className="hero-content">
-          <p className="tagline">YOUR STYLE, YOUR CHOICE</p>
-          <h1>Look Good.<br />Feel Great.</h1>
-          <p>
-            Discover professional stylists and book your
-            favourite salon services easily.
-          </p>
-          <a href="#categories" className="explore-btn">
-            Explore Services
-          </a>
-        </div>
+      {showCart ? (
+        <Cart cart={cart} setCart={setCart} onBack={() => setShowCart(false)} />
+      ) : (
+        <>
+          <section className="hero-section" id="home">
+            <div className="hero-content">
+              <p className="tagline">YOUR STYLE, YOUR CHOICE</p>
+              <h1>
+                Look Good.
+                <br />
+                Feel Great.
+              </h1>
+              <p>
+                Discover professional stylists and book your favourite salon
+                services easily.
+              </p>
+              <a href="#categories" className="explore-btn">
+                Explore Services
+              </a>
+            </div>
 
-        <div className="hero-image">
-          <div className="hero-placeholder">✂️</div>
-        </div>
-      </section>
+            <div className="hero-image">
+              <div className="hero-placeholder">✂️</div>
+            </div>
+          </section>
 
-      <div id="categories">
-        <Categories onSelectCategory={setSelectedCategory} />
-      </div>
-        {selectedCategory && !selectedSubcategory && (
-          <Subcategories
-            category={selectedCategory}
-            onSelectSubcategory={setSelectedSubcategory}
-          />
-        )}
+          <div id="categories">
+            <Categories
+              onSelectCategory={(category) => {
+                setSelectedCategory(category);
+                setSelectedSubcategory("");
+              }}
+            />
+          </div>
 
-        {selectedCategory && selectedSubcategory && (
-          <StylistList category={selectedCategory} />
-        )}
+          {selectedCategory && !selectedSubcategory && (
+            <Subcategories
+              category={selectedCategory}
+              onSelectSubcategory={setSelectedSubcategory}
+            />
+          )}
 
-      <footer className="footer">
-        <h2>Rent a Chair</h2>
-        <p>Your style, your choice.</p>
-        <p>© 2026 Rent a Chair</p>
-      </footer>
+          {selectedCategory && selectedSubcategory && (
+            <StylistList
+              category={selectedCategory}
+              subcategory={selectedSubcategory}
+              cart={cart}
+              setCart={setCart}
+            />
+          )}
+
+          <SalonList cart={cart} setCart={setCart} />
+
+          <footer className="footer">
+            <h2>Rent a Chair</h2>
+            <p>Your style, your choice.</p>
+            <p>© 2026 Rent a Chair</p>
+          </footer>
+        </>
+      )}
     </div>
   );
 }

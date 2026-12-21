@@ -11,6 +11,19 @@ app.use(express.json());
 const stylistRoutes = require("./routes/stylistRoutes");
 app.use("/api/stylists", stylistRoutes);
 
+const salonRoutes = require("./routes/salonRoutes");
+console.log("Salon Routes Loaded:", typeof salonRoutes);
+app.use(
+  "/api/salons",
+  (req, res, next) => {
+    console.log("Salon API Request:", req.method, req.url);
+    next();
+  },
+  salonRoutes,
+);
+app.get("/test-salon", (req, res) => {
+  res.send("Salon test working");
+});
 app.get("/", (req, res) => {
   res.send("Salon API is running");
 });

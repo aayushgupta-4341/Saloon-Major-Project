@@ -2,15 +2,16 @@ const express = require("express");
 const router = express.Router();
 const Stylist = require("../models/Stylist");
 
-// GET Stylist List with Category and Subcategory Filter
+// GET Stylist List with Category, Subcategory and Salon Filter
 router.get("/", async (req, res) => {
   try {
-    const { category, subcategory } = req.query;
+    const { category, subcategory, salonId } = req.query;
 
     const filter = {};
 
     if (category) filter.category = category;
     if (subcategory) filter.subcategory = subcategory;
+    if (salonId) filter.salonId = salonId;
 
     const stylists = await Stylist.find(filter);
 
