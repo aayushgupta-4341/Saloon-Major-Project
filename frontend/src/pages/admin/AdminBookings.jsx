@@ -1,169 +1,138 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import "./Admin.css";
 
-// Temporary booking records for development
-const sampleBookings = [
-  {
-    id: "BK001",
-    customer: "Demo Customer One",
-    mobile: "90000XXXXX",
-    salon: "Style Studio",
-    stylist: "Demo Stylist One",
-    service: "Haircut",
-    date: "20 Dec 2026",
-    time: "10:00 AM",
-    amount: 500,
-    advance: 100,
-    status: "Confirmed",
-    payment: "Advance Paid",
-    reschedule: null,
-  },
-  {
-    id: "BK002",
-    customer: "Demo Customer Two",
-    mobile: "91000XXXXX",
-    salon: "Glow Salon",
-    stylist: "Demo Stylist Two",
-    service: "Facial",
-    date: "21 Dec 2026",
-    time: "11:30 AM",
-    amount: 1200,
-    advance: 0,
-    status: "Requested",
-    payment: "Unpaid",
-    reschedule: null,
-  },
-  {
-    id: "BK003",
-    customer: "Demo Customer Three",
-    mobile: "92000XXXXX",
-    salon: "Urban Looks",
-    stylist: "Demo Stylist Three",
-    service: "Hair Spa",
-    date: "18 Dec 2026",
-    time: "02:00 PM",
-    amount: 1500,
-    advance: 300,
-    status: "Completed",
-    payment: "Paid",
-    reschedule: null,
-  },
-  {
-    id: "BK004",
-    customer: "Demo Customer Four",
-    mobile: "93000XXXXX",
-    salon: "Beauty Lounge",
-    stylist: "Demo Stylist Four",
-    service: "Manicure",
-    date: "21 Dec 2026",
-    time: "04:00 PM",
-    amount: 800,
-    advance: 0,
-    status: "Cancelled",
-    payment: "Unpaid",
-    reschedule: null,
-  },
-  {
-    id: "BK005",
-    customer: "Demo Customer Five",
-    mobile: "94000XXXXX",
-    salon: "Style Studio",
-    stylist: "Demo Stylist One",
-    service: "Hair Coloring",
-    date: "22 Dec 2026",
-    time: "12:00 PM",
-    amount: 2500,
-    advance: 0,
-    status: "Accepted",
-    payment: "Unpaid",
-    reschedule: null,
-  },
-  {
-    id: "BK006",
-    customer: "Demo Customer Six",
-    mobile: "95000XXXXX",
-    salon: "Glow Salon",
-    stylist: "Demo Stylist Two",
-    service: "Pedicure",
-    date: "22 Dec 2026",
-    time: "03:00 PM",
-    amount: 900,
-    advance: 0,
-    status: "Rejected",
-    payment: "Unpaid",
-    reschedule: null,
-  },
-  {
-    id: "BK007",
-    customer: "Demo Customer Seven",
-    mobile: "96000XXXXX",
-    salon: "Beauty Lounge",
-    stylist: "Demo Stylist Four",
-    service: "Hair Styling",
-    date: "23 Dec 2026",
-    time: "10:00 AM",
-    amount: 1000,
-    advance: 0,
-    status: "Reschedule Proposed",
-    payment: "Unpaid",
-    reschedule: {
-      proposedDate: "24 Dec 2026",
-      proposedTime: "02:00 PM",
-      reason: "Stylist unavailable at the original time",
-      response: "Awaiting customer response",
-    },
-  },
-  {
-    id: "BK008",
-    customer: "Demo Customer Eight",
-    mobile: "97000XXXXX",
-    salon: "Style Studio",
-    stylist: "Demo Stylist One",
-    service: "Haircut and Styling",
-    date: "24 Dec 2026",
-    time: "11:00 AM",
-    amount: 1000,
-    advance: 200,
-    status: "Confirmed",
-    payment: "Advance Paid",
-    reschedule: null,
-  },
-];
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000";
 
+const PAGE_LIMIT = 10;
+
+// Proposed shared booking statuses
 const bookingStatuses = [
-  "Requested",
-  "Accepted",
-  "Rejected",
-  "Reschedule Proposed",
-  "Confirmed",
-  "Completed",
-  "Cancelled",
+  "PENDING",
+  "ACCEPTED",
+  "REJECTED",
+  "RESCHEDULE_PROPOSED",
+  "CANCELLED",
+  "PAID",
+  "COMPLETED",
+  "EXPIRED",
 ];
 
-// Format amount in Indian rupees
-const formatAmount = (amount) =>
-  new Intl.NumberFormat("en-IN", {
+const paymentStatuses = [
+  "UNPAID",
+  "ADVANCE_PAID",
+  "PAID",
+];
+
+// Format status labels
+const formatStatus = (status) => {
+  if (!status) return "Not available";
+
+  return status
+    .toLowerCase()
+    .split("_")
+    .map(
+      (word) =>
+        word.charAt(0).toUpperCase() + word.slice(1)
+    )
+    .join(" ");
+};
+
+// Format amount
+const formatAmount = (amount) => {
+  if (amount == null || !Number.isFinite(amount)) {
+    return "Not available";
+  }
+
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 2,
   }).format(amount);
+};
+
+// Format appointment date in IST
+const formatDate = (value) => {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+};
+
+// Format appointment time in IST
+const formatTime = (value) => {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+};
+
+const formatDateTime = (value) =>
+  value
+    ? `${formatDate(value)}, ${formatTime(value)}`
+    : "Not available";
+
+// Format customer, stylist and salon references
+const formatReference = (reference) => {
+  if (!reference) return "Not available";
+
+  return (
+    reference.name ||
+    reference.id ||
+    "Not available"
+  );
+};
+
+// Format service names
+const formatServices = (services) => {
+  if (!Array.isArray(services) || !services.length) {
+    return "Not available";
+  }
+
+  return services
+    .map((service) => service.name || "Unnamed service")
+    .join(", ");
+};
 
 // Booking status colors
 const getBookingStatusClass = (status) => {
   switch (status) {
-    case "Confirmed":
-    case "Accepted":
+    case "ACCEPTED":
+    case "PAID":
       return "confirmed";
 
-    case "Requested":
-    case "Reschedule Proposed":
+    case "PENDING":
+    case "RESCHEDULE_PROPOSED":
       return "requested";
 
-    case "Completed":
+    case "COMPLETED":
       return "completed";
 
-    case "Rejected":
-    case "Cancelled":
+    case "REJECTED":
+    case "CANCELLED":
+    case "EXPIRED":
       return "cancelled";
 
     default:
@@ -174,13 +143,13 @@ const getBookingStatusClass = (status) => {
 // Payment status colors
 const getPaymentStatusClass = (status) => {
   switch (status) {
-    case "Paid":
+    case "PAID":
       return "confirmed";
 
-    case "Advance Paid":
+    case "ADVANCE_PAID":
       return "requested";
 
-    case "Unpaid":
+    case "UNPAID":
       return "cancelled";
 
     default:
@@ -188,98 +157,217 @@ const getPaymentStatusClass = (status) => {
   }
 };
 
-function AdminBookings() {
+function AdminBookings({ token, onLogout }) {
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [paymentFilter, setPaymentFilter] = useState("All");
-  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
 
-  // Calculate booking statistics
-  const totalBookings = sampleBookings.length;
+  const [selectedBooking, setSelectedBooking] =
+    useState(null);
 
-  const pendingBookings = sampleBookings.filter(
-    (booking) =>
-      [
-        "Requested",
-        "Accepted",
-        "Reschedule Proposed",
-      ].includes(booking.status)
-  ).length;
+  const [bookings, setBookings] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [availability, setAvailability] = useState(null);
 
-  const confirmedBookings = sampleBookings.filter(
-    (booking) => booking.status === "Confirmed"
-  ).length;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [updatedAt, setUpdatedAt] = useState(null);
 
-  const completedBookings = sampleBookings.filter(
-    (booking) => booking.status === "Completed"
-  ).length;
+  const [integrationPending, setIntegrationPending] =
+    useState(false);
+
+  const [resultsComplete, setResultsComplete] =
+    useState(false);
+
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Fetch bookings from protected Admin API
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      setError("Admin authentication required");
+      setBookings([]);
+      setStats(null);
+      setPagination(null);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+    setSelectedBooking(null);
+
+    const fetchBookings = async () => {
+      try {
+        const params = new URLSearchParams({
+          search: search.trim(),
+          status: statusFilter,
+          paymentStatus: paymentFilter,
+          page: String(page),
+          limit: String(PAGE_LIMIT),
+        });
+
+        const response = await fetch(
+          `${API_URL}/api/admin/bookings?${params}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (
+          response.status === 401 ||
+          response.status === 403
+        ) {
+          onLogout?.();
+          return;
+        }
+
+        const data = await response.json();
+
+        if (controller.signal.aborted) return;
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to fetch bookings"
+          );
+        }
+
+        if (
+          !Array.isArray(data.bookings) ||
+          !data.stats ||
+          typeof data.stats !== "object"
+        ) {
+          throw new Error(
+            "Invalid booking API response"
+          );
+        }
+
+        setBookings(data.bookings);
+        setStats(data.stats);
+        setAvailability(data.availability || null);
+
+        setIntegrationPending(
+          Boolean(data.integrationPending)
+        );
+
+        setResultsComplete(
+          Boolean(data.resultsComplete)
+        );
+
+        setPagination(data.pagination || null);
+        setUpdatedAt(data.updatedAt || null);
+      } catch (err) {
+        if (
+          err.name === "AbortError" ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        setError(
+          err.message || "Unable to load bookings"
+        );
+
+        setBookings([]);
+        setStats(null);
+        setAvailability(null);
+        setPagination(null);
+        setUpdatedAt(null);
+        setIntegrationPending(false);
+        setResultsComplete(false);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    // Avoid unnecessary requests while typing
+    const timeout = setTimeout(fetchBookings, 300);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [
+    token,
+    search,
+    statusFilter,
+    paymentFilter,
+    page,
+    refreshKey,
+    onLogout,
+  ]);
+
+  // Format statistics without showing fake zeros
+  const getStatValue = (key) => {
+    if (loading) return "...";
+
+    if (error || stats?.[key] == null) {
+      return "\u2014";
+    }
+
+    return Number(stats[key]).toLocaleString("en-IN");
+  };
 
   const bookingStats = [
     {
       title: "Total Bookings",
-      value: totalBookings,
+      key: "totalBookings",
       icon: "\u25A3",
       color: "blue",
       description: "All appointments",
     },
     {
       title: "Pending Bookings",
-      value: pendingBookings,
+      key: "pendingBookings",
       icon: "\u25F7",
       color: "orange",
-      description: "Awaiting confirmation",
+      description: "Awaiting stylist response",
     },
     {
-      title: "Confirmed Bookings",
-      value: confirmedBookings,
+      title: "Accepted Bookings",
+      key: "acceptedBookings",
       icon: "\u2713",
       color: "green",
-      description: "Confirmed appointments",
+      description: "Accepted appointments",
     },
     {
       title: "Completed Bookings",
-      value: completedBookings,
+      key: "completedBookings",
       icon: "\u2714",
       color: "purple",
       description: "Successfully completed",
     },
   ];
 
-  // Search and filter bookings
-  const filteredBookings = sampleBookings.filter((booking) => {
-    const searchValue = search.trim().toLowerCase();
-
-    const matchesSearch = [
-      booking.id,
-      booking.customer,
-      booking.mobile,
-      booking.salon,
-      booking.stylist,
-      booking.service,
-    ].some((value) =>
-      value.toLowerCase().includes(searchValue)
-    );
-
-    const matchesStatus =
-      statusFilter === "All" ||
-      booking.status === statusFilter;
-
-    const matchesPayment =
-      paymentFilter === "All" ||
-      booking.payment === paymentFilter;
-
-    return (
-      matchesSearch &&
-      matchesStatus &&
-      matchesPayment
-    );
-  });
-
+  // Reset all filters
   const resetFilters = () => {
     setSearch("");
-    setStatusFilter("All");
-    setPaymentFilter("All");
+    setStatusFilter("all");
+    setPaymentFilter("all");
+    setPage(1);
   };
+
+  // Pagination controls
+  const canGoPrevious =
+    !loading && !error && page > 1;
+
+  const canGoNext =
+    !loading &&
+    !error &&
+    resultsComplete &&
+    pagination?.totalPages != null &&
+    page < pagination.totalPages;
 
   return (
     <div className="admin-bookings-page">
@@ -296,12 +384,109 @@ function AdminBookings() {
         </div>
       </section>
 
+      {/* API CONNECTION STATUS */}
+      <section
+        className="admin-panel"
+        style={{ marginBottom: "20px" }}
+      >
+        <div className="admin-panel-header">
+          <div>
+            <h3>Booking API Status</h3>
+
+            <p>
+              {loading
+                ? "Loading booking information..."
+                : error
+                ? "Unable to fetch booking information"
+                : "Connected to protected Booking API"}
+            </p>
+
+            {updatedAt && (
+              <p>
+                Last updated:{" "}
+                {formatDateTime(updatedAt)}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="admin-outline-button"
+            disabled={loading}
+            onClick={() =>
+              setRefreshKey((previous) => previous + 1)
+            }
+          >
+            {loading ? "Loading..." : "Refresh"}
+          </button>
+        </div>
+
+        {error && (
+          <p
+            role="alert"
+            style={{
+              color: "#dc2626",
+              padding: "12px",
+            }}
+          >
+            {error}
+          </p>
+        )}
+
+        {!loading && !error && integrationPending && (
+          <div
+            className="admin-demo-notice"
+            style={{ margin: "12px" }}
+          >
+            <strong>Shared Model Integration Pending</strong>
+
+            <p>
+              {availability?.bookings
+                ? "Booking records are available, but some related models are not integrated."
+                : "The shared Booking model is not registered yet. Real booking records and statistics will appear after integration."}
+            </p>
+
+            <p>
+              Booking model:{" "}
+              {availability?.bookings
+                ? "Available"
+                : "Pending"}
+              {" | "}
+              Customers:{" "}
+              {availability?.customers
+                ? "Available"
+                : "Pending"}
+              {" | "}
+              Stylists:{" "}
+              {availability?.stylists
+                ? "Available"
+                : "Pending"}
+              {" | "}
+              Salons:{" "}
+              {availability?.salons
+                ? "Available"
+                : "Pending"}
+            </p>
+          </div>
+        )}
+
+        <div
+          className="admin-demo-notice"
+          style={{ margin: "12px" }}
+        >
+          This module is read-only. Booking status
+          changes remain with the authorized customer
+          and stylist workflows. Payment transaction
+          amounts are pending integration.
+        </div>
+      </section>
+
       {/* STATISTICS CARDS */}
       <section className="admin-stats-grid">
         {bookingStats.map((stat) => (
           <article
             className="admin-stat-card"
-            key={stat.title}
+            key={stat.key}
           >
             <div className="admin-stat-top">
               <span>{stat.title}</span>
@@ -313,8 +498,17 @@ function AdminBookings() {
               </div>
             </div>
 
-            <h2>{stat.value}</h2>
-            <p>{stat.description}</p>
+            <h2>{getStatValue(stat.key)}</h2>
+
+            <p>
+              {loading
+                ? "Loading..."
+                : error
+                ? "Unable to fetch statistics"
+                : stats?.[stat.key] == null
+                ? "Integration pending"
+                : stat.description}
+            </p>
           </article>
         ))}
       </section>
@@ -325,13 +519,13 @@ function AdminBookings() {
           <strong>Reschedule Requests</strong>
 
           <p>
-            {
-              sampleBookings.filter(
-                (booking) =>
-                  booking.status === "Reschedule Proposed"
-              ).length
-            }{" "}
-            booking(s) awaiting customer response.
+            {loading
+              ? "Loading reschedule information..."
+              : error
+              ? "Unable to load reschedule information."
+              : stats?.rescheduledBookings == null
+              ? "Reschedule statistics are not available yet."
+              : `${stats.rescheduledBookings} booking(s) awaiting customer response.`}
           </p>
         </div>
 
@@ -340,8 +534,9 @@ function AdminBookings() {
           className="admin-outline-button"
           onClick={() => {
             setSearch("");
-            setPaymentFilter("All");
-            setStatusFilter("Reschedule Proposed");
+            setPaymentFilter("all");
+            setStatusFilter("RESCHEDULE_PROPOSED");
+            setPage(1);
           }}
         >
           View Requests
@@ -350,7 +545,6 @@ function AdminBookings() {
 
       {/* BOOKING TABLE */}
       <section className="admin-panel">
-
         <div className="admin-panel-header">
           <div>
             <h3>All Bookings</h3>
@@ -358,7 +552,13 @@ function AdminBookings() {
           </div>
 
           <span className="admin-panel-tag">
-            {filteredBookings.length} bookings
+            {loading
+              ? "Loading..."
+              : error
+              ? "Unavailable"
+              : !resultsComplete
+              ? "Results incomplete"
+              : `${pagination?.totalRecords ?? 0} bookings`}
           </span>
         </div>
 
@@ -373,11 +573,13 @@ function AdminBookings() {
             <input
               id="admin-booking-search"
               type="search"
-              placeholder="Search booking, customer or salon..."
+              maxLength={100}
+              placeholder="Search full ID, customer, salon or service..."
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
           </div>
 
@@ -389,15 +591,16 @@ function AdminBookings() {
             <select
               id="admin-booking-status"
               value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value)
-              }
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                setPage(1);
+              }}
             >
-              <option value="All">All Statuses</option>
+              <option value="all">All Statuses</option>
 
               {bookingStatuses.map((status) => (
                 <option key={status} value={status}>
-                  {status}
+                  {formatStatus(status)}
                 </option>
               ))}
             </select>
@@ -411,16 +614,18 @@ function AdminBookings() {
             <select
               id="admin-payment-filter"
               value={paymentFilter}
-              onChange={(event) =>
-                setPaymentFilter(event.target.value)
-              }
+              onChange={(event) => {
+                setPaymentFilter(event.target.value);
+                setPage(1);
+              }}
             >
-              <option value="All">All Payments</option>
-              <option value="Unpaid">Unpaid</option>
-              <option value="Advance Paid">
-                Advance Paid
-              </option>
-              <option value="Paid">Paid</option>
+              <option value="all">All Payments</option>
+
+              {paymentStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {formatStatus(status)}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -436,7 +641,6 @@ function AdminBookings() {
         {/* BOOKINGS TABLE */}
         <div className="admin-table-wrapper">
           <table className="admin-table admin-bookings-table">
-
             <thead>
               <tr>
                 <th>Booking ID</th>
@@ -444,7 +648,7 @@ function AdminBookings() {
                 <th>Salon</th>
                 <th>Stylist</th>
                 <th>Service</th>
-                <th>Appointment</th>
+                <th>Appointment (IST)</th>
                 <th>Amount</th>
                 <th>Booking Status</th>
                 <th>Payment Status</th>
@@ -453,26 +657,62 @@ function AdminBookings() {
             </thead>
 
             <tbody>
-              {filteredBookings.length > 0 ? (
-                filteredBookings.map((booking) => (
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="admin-empty-state"
+                  >
+                    Loading bookings...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="admin-empty-state"
+                  >
+                    Unable to load bookings. Please refresh.
+                  </td>
+                </tr>
+              ) : bookings.length > 0 ? (
+                bookings.map((booking) => (
                   <tr key={booking.id}>
+                    <td title={booking.id}>
+                      {booking.id}
+                    </td>
 
-                    <td>{booking.id}</td>
-                    <td>{booking.customer}</td>
-                    <td>{booking.salon}</td>
-                    <td>{booking.stylist}</td>
-                    <td>{booking.service}</td>
+                    <td>
+                      {formatReference(booking.customer)}
+                    </td>
+
+                    <td>
+                      {formatReference(booking.salon)}
+                    </td>
+
+                    <td>
+                      {formatReference(booking.stylist)}
+                    </td>
+
+                    <td>
+                      {formatServices(booking.services)}
+                    </td>
 
                     <td>
                       <div className="admin-appointment-date">
-                        <strong>{booking.date}</strong>
-                        <small>{booking.time}</small>
+                        <strong>
+                          {formatDate(booking.scheduledAt)}
+                        </strong>
+
+                        <small>
+                          {formatTime(booking.scheduledAt)}
+                        </small>
                       </div>
                     </td>
 
                     <td>
                       <strong>
-                        {formatAmount(booking.amount)}
+                        {formatAmount(booking.totalAmount)}
                       </strong>
                     </td>
 
@@ -482,17 +722,17 @@ function AdminBookings() {
                           booking.status
                         )}`}
                       >
-                        {booking.status}
+                        {formatStatus(booking.status)}
                       </span>
                     </td>
 
                     <td>
                       <span
                         className={`admin-status ${getPaymentStatusClass(
-                          booking.payment
+                          booking.paymentStatus
                         )}`}
                       >
-                        {booking.payment}
+                        {formatStatus(booking.paymentStatus)}
                       </span>
                     </td>
 
@@ -507,7 +747,6 @@ function AdminBookings() {
                         View
                       </button>
                     </td>
-
                   </tr>
                 ))
               ) : (
@@ -516,18 +755,81 @@ function AdminBookings() {
                     colSpan={10}
                     className="admin-empty-state"
                   >
-                    No bookings found matching your filters.
+                    {!availability?.bookings
+                      ? "Booking records will appear after shared model integration."
+                      : !resultsComplete
+                      ? "Search results are incomplete because related models are unavailable."
+                      : "No bookings found matching your filters."}
                   </td>
                 </tr>
               )}
             </tbody>
-
           </table>
         </div>
 
-        <div className="admin-table-footer">
-          Showing {filteredBookings.length} of{" "}
-          {totalBookings} bookings
+        {/* PAGINATION */}
+        <div
+          className="admin-table-footer"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <span>
+            {loading
+              ? "Loading..."
+              : error
+              ? "Booking information unavailable"
+              : !resultsComplete
+              ? `Showing ${bookings.length} available records. Total unavailable.`
+              : `Showing ${bookings.length} of ${
+                  pagination?.totalRecords ?? 0
+                } bookings`}
+          </span>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+            }}
+          >
+            <button
+              type="button"
+              className="admin-outline-button"
+              disabled={!canGoPrevious}
+              onClick={() =>
+                setPage((previous) =>
+                  Math.max(previous - 1, 1)
+                )
+              }
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {page}
+              {!loading &&
+                !error &&
+                resultsComplete &&
+                pagination?.totalPages > 0 &&
+                ` of ${pagination.totalPages}`}
+            </span>
+
+            <button
+              type="button"
+              className="admin-outline-button"
+              disabled={!canGoNext}
+              onClick={() =>
+                setPage((previous) => previous + 1)
+              }
+            >
+              Next
+            </button>
+          </div>
         </div>
       </section>
 
@@ -550,7 +852,6 @@ function AdminBookings() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="admin-modal-header">
-
               <h3 id="booking-details-title">
                 Booking Details
               </h3>
@@ -564,56 +865,103 @@ function AdminBookings() {
               >
                 {"\u00D7"}
               </button>
-
             </div>
 
             <div className="admin-user-profile">
-
               <div className="admin-large-avatar">
                 {"\u25A3"}
               </div>
 
-              <h2>{selectedBooking.id}</h2>
-              <p>{selectedBooking.service}</p>
+              <h2 style={{ overflowWrap: "anywhere" }}>
+                {selectedBooking.id}
+              </h2>
 
+              <p>
+                {formatServices(selectedBooking.services)}
+              </p>
             </div>
 
             {/* APPOINTMENT DETAILS */}
             <div className="admin-user-details-grid">
-
               <div>
                 <label>Customer Name</label>
-                <p>{selectedBooking.customer}</p>
+                <p>
+                  {formatReference(selectedBooking.customer)}
+                </p>
               </div>
 
               <div>
                 <label>Mobile Number</label>
-                <p>{selectedBooking.mobile}</p>
+                <p>
+                  {selectedBooking.customerMobile ||
+                    "Not available"}
+                </p>
               </div>
 
               <div>
                 <label>Salon</label>
-                <p>{selectedBooking.salon}</p>
+                <p>
+                  {formatReference(selectedBooking.salon)}
+                </p>
               </div>
 
               <div>
                 <label>Stylist</label>
-                <p>{selectedBooking.stylist}</p>
+                <p>
+                  {formatReference(selectedBooking.stylist)}
+                </p>
               </div>
 
               <div>
-                <label>Booked Service</label>
-                <p>{selectedBooking.service}</p>
+                <label>Booked Services</label>
+                <p>
+                  {formatServices(selectedBooking.services)}
+                </p>
               </div>
 
               <div>
                 <label>Appointment Date</label>
-                <p>{selectedBooking.date}</p>
+                <p>
+                  {formatDate(selectedBooking.scheduledAt)}
+                </p>
               </div>
 
               <div>
-                <label>Appointment Time</label>
-                <p>{selectedBooking.time}</p>
+                <label>Appointment Time (IST)</label>
+                <p>
+                  {formatTime(selectedBooking.scheduledAt)}
+                </p>
+              </div>
+
+              <div>
+                <label>Appointment End (IST)</label>
+                <p>
+                  {formatDateTime(selectedBooking.endAt)}
+                </p>
+              </div>
+
+              <div>
+                <label>Total Duration</label>
+                <p>
+                  {selectedBooking.totalDurationMin == null
+                    ? "Not available"
+                    : `${selectedBooking.totalDurationMin} minutes`}
+                </p>
+              </div>
+
+              <div>
+                <label>Service Address</label>
+                <p>
+                  {selectedBooking.serviceAddress ||
+                    "Not available"}
+                </p>
+              </div>
+
+              <div>
+                <label>Booking Created</label>
+                <p>
+                  {formatDateTime(selectedBooking.createdAt)}
+                </p>
               </div>
 
               <div>
@@ -624,28 +972,47 @@ function AdminBookings() {
                     selectedBooking.status
                   )}`}
                 >
-                  {selectedBooking.status}
+                  {formatStatus(selectedBooking.status)}
                 </span>
               </div>
+            </div>
 
+            {/* SERVICE BREAKDOWN */}
+            <div className="admin-booking-summary">
+              <h3>Service Breakdown</h3>
+
+              {(selectedBooking.services || []).length > 0
+                ? selectedBooking.services.map(
+                    (service, index) => (
+                      <div
+                        className="admin-summary-row"
+                        key={`${service.name}-${index}`}
+                      >
+                        <span>
+                          {service.name || "Unnamed service"}
+
+                          {service.durationMin != null &&
+                            ` (${service.durationMin} min)`}
+                        </span>
+
+                        <strong>
+                          {formatAmount(service.price)}
+                        </strong>
+                      </div>
+                    )
+                  )
+                : <p>No service details available.</p>}
             </div>
 
             {/* PAYMENT SUMMARY */}
             <div className="admin-booking-summary">
-
               <h3>Payment Summary</h3>
 
               <div className="admin-summary-row">
                 <span>Total Amount</span>
-                <strong>
-                  {formatAmount(selectedBooking.amount)}
-                </strong>
-              </div>
 
-              <div className="admin-summary-row">
-                <span>Advance Paid</span>
                 <strong>
-                  {formatAmount(selectedBooking.advance)}
+                  {formatAmount(selectedBooking.totalAmount)}
                 </strong>
               </div>
 
@@ -653,11 +1020,7 @@ function AdminBookings() {
                 <span>Total Paid</span>
 
                 <strong>
-                  {formatAmount(
-                    selectedBooking.payment === "Paid"
-                      ? selectedBooking.amount
-                      : selectedBooking.advance
-                  )}
+                  {formatAmount(selectedBooking.amountPaid)}
                 </strong>
               </div>
 
@@ -665,18 +1028,7 @@ function AdminBookings() {
                 <span>Remaining Amount</span>
 
                 <strong>
-                  {formatAmount(
-                    selectedBooking.payment === "Paid" ||
-                    ["Cancelled", "Rejected"].includes(
-                      selectedBooking.status
-                    )
-                      ? 0
-                      : Math.max(
-                          selectedBooking.amount -
-                            selectedBooking.advance,
-                          0
-                        )
-                  )}
+                  {formatAmount(selectedBooking.balanceAmount)}
                 </strong>
               </div>
 
@@ -685,44 +1037,61 @@ function AdminBookings() {
 
                 <span
                   className={`admin-status ${getPaymentStatusClass(
-                    selectedBooking.payment
+                    selectedBooking.paymentStatus
                   )}`}
                 >
-                  {selectedBooking.payment}
+                  {formatStatus(selectedBooking.paymentStatus)}
                 </span>
               </div>
 
+              <p style={{ marginTop: "12px" }}>
+                Transaction amounts are unavailable until
+                payment model integration.
+              </p>
             </div>
 
             {/* RESCHEDULE INFORMATION */}
-            {selectedBooking.reschedule && (
+            {selectedBooking.reschedule?.proposedAt && (
               <div className="admin-reschedule-details">
-
                 <h3>Reschedule Information</h3>
 
                 <div className="admin-summary-row">
-                  <span>Original Date</span>
-                  <strong>{selectedBooking.date}</strong>
-                </div>
-
-                <div className="admin-summary-row">
-                  <span>Original Time</span>
-                  <strong>{selectedBooking.time}</strong>
-                </div>
-
-                <div className="admin-summary-row">
-                  <span>Proposed Date</span>
+                  <span>Previous Appointment</span>
 
                   <strong>
-                    {selectedBooking.reschedule.proposedDate}
+                    {formatDateTime(
+                      selectedBooking.reschedule.previousAt
+                    )}
                   </strong>
                 </div>
 
                 <div className="admin-summary-row">
-                  <span>Proposed Time</span>
+                  <span>Proposed Appointment</span>
 
                   <strong>
-                    {selectedBooking.reschedule.proposedTime}
+                    {formatDateTime(
+                      selectedBooking.reschedule.proposedAt
+                    )}
+                  </strong>
+                </div>
+
+                <div className="admin-summary-row">
+                  <span>Offer Expiry</span>
+
+                  <strong>
+                    {formatDateTime(
+                      selectedBooking.reschedule.expiresAt
+                    )}
+                  </strong>
+                </div>
+
+                <div className="admin-summary-row">
+                  <span>Responded At</span>
+
+                  <strong>
+                    {formatDateTime(
+                      selectedBooking.reschedule.respondedAt
+                    )}
                   </strong>
                 </div>
 
@@ -730,20 +1099,70 @@ function AdminBookings() {
                   <strong>Reason</strong>
 
                   <p>
-                    {selectedBooking.reschedule.reason}
+                    {selectedBooking.reschedule.note ||
+                      "Not available"}
                   </p>
                 </div>
 
                 <div className="admin-reschedule-reason">
-                  <strong>Customer Response</strong>
+                  <strong>Current Booking Status</strong>
 
                   <p>
-                    {selectedBooking.reschedule.response}
+                    {selectedBooking.status ===
+                    "RESCHEDULE_PROPOSED"
+                      ? "Awaiting customer response"
+                      : formatStatus(selectedBooking.status)}
                   </p>
                 </div>
-
               </div>
             )}
+
+            {/* REJECTION REASON */}
+            {selectedBooking.rejectionReason && (
+              <div className="admin-reschedule-details">
+                <h3>Rejection Reason</h3>
+
+                <p>{selectedBooking.rejectionReason}</p>
+              </div>
+            )}
+
+            {/* STATUS HISTORY */}
+            <div className="admin-booking-summary">
+              <h3>Booking Status History</h3>
+
+              {(selectedBooking.statusHistory || []).length > 0
+                ? selectedBooking.statusHistory.map(
+                    (entry, index) => (
+                      <div
+                        key={`${entry.at}-${index}`}
+                        style={{
+                          padding: "10px 0",
+                          borderBottom: "1px solid #e8ebef",
+                        }}
+                      >
+                        <div className="admin-summary-row">
+                          <span>
+                            {formatStatus(entry.status)}
+                          </span>
+
+                          <strong>
+                            {formatDateTime(entry.at)}
+                          </strong>
+                        </div>
+
+                        <p>
+                          Updated by:{" "}
+                          {formatStatus(entry.role)}
+                        </p>
+
+                        {entry.note && (
+                          <p>{entry.note}</p>
+                        )}
+                      </div>
+                    )
+                  )
+                : <p>No status history available.</p>}
+            </div>
 
             <div className="admin-modal-footer">
               <button
@@ -754,7 +1173,6 @@ function AdminBookings() {
                 Close
               </button>
             </div>
-
           </section>
         </div>
       )}

@@ -10,6 +10,7 @@ const adminAuthRoutes = require("./routes/adminAuthRoutes");
 const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
 const adminUsersRoutes = require("./routes/adminUsersRoutes");
 const adminSalonsRoutes = require("./routes/adminSalonsRoutes");
+const adminBookingsRoutes = require("./routes/adminBookingsRoutes");
 
 const app = express();
 
@@ -17,22 +18,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Root API
+// Test route
 app.get("/", (req, res) => {
   res.send("Salon API running");
 });
 
-// Admin authentication routes
+// Admin API routes
 app.use("/api/admin/auth", adminAuthRoutes);
-
-// Admin dashboard routes
 app.use("/api/admin/dashboard", adminDashboardRoutes);
-
-// Admin user management routes
 app.use("/api/admin/users", adminUsersRoutes);
-
-// Admin salon management routes
 app.use("/api/admin/salons", adminSalonsRoutes);
+app.use("/api/admin/bookings", adminBookingsRoutes);
 
 // Server port
 const PORT = process.env.PORT || 5000;
@@ -58,8 +54,8 @@ const startServer = async () => {
       console.log("Admin dashboard routes registered");
       console.log("Admin user management routes registered");
       console.log("Admin salon management routes registered");
+      console.log("Admin booking management routes registered");
     });
-
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);
