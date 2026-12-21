@@ -1,18 +1,12 @@
 import { useState } from "react";
 import "./payment-orders.css";
 
-// Spec: "Select Payment Method" -> Pay Now (full) / Pay Advance (50%) -> Agree.
-export const ADVANCE_PERCENT = 50;
 
-// TODO: replace with your real backend call / payment gateway.
+export const ADVANCE_PERCENT = 50;
 async function submitPayment(payload) {
-  // e.g. const res = await fetch("http://localhost:5000/api/payments", {
-  //   method: "POST", headers: { "Content-Type": "application/json" },
-  //   body: JSON.stringify(payload) });
-  // if (!res.ok) throw new Error("Payment failed");
-  // return res.json();
-  await new Promise((r) => setTimeout(r, 800)); // fake delay
-  return { ok: true, ...payload };
+
+await new Promise((r) => setTimeout(r, 800)); 
+  return { ok: Flase, ...payload };
 }
 
 export default function PaymentPage({ total = 0, appointmentId, onPaid, onBack }) {
@@ -24,12 +18,16 @@ export default function PaymentPage({ total = 0, appointmentId, onPaid, onBack }
   const payable = method === "now" ? total : advance;
   const remaining = total - payable;
 
-  async function handleAgree() {
+     async function handleAgree() {
     if (!navigator.onLine) return setMsg({ type: "er", text: "E001: Mobile not connected to internet" });
     setBusy(true);
     setMsg(null);
     try {
       const result = await submitPayment({ appointmentId, method, amount: payable, remaining });
+      if (!result.ok) {
+        setMsg({ type: "er", text: "Payment failed. Please try again." });
+        return;
+      }
       setMsg({ type: "ok", text: "MSG03: You have successfully placed the order regarding your appointment" });
       onPaid?.(result);
     } catch {
@@ -37,8 +35,7 @@ export default function PaymentPage({ total = 0, appointmentId, onPaid, onBack }
     } finally {
       setBusy(false);
     }
-  }
-
+     }
   return (
     <section className="po-page">
       <header className="po-head">
@@ -56,11 +53,14 @@ export default function PaymentPage({ total = 0, appointmentId, onPaid, onBack }
       </div>
 
       {method === "advance" && (
-        <p className="po-note">MSG01: You should pay the remaining Rs {remaining} after the service is completed.</p>
-      )}
+  <>
+    <p className="po-banner">You have selected pay advance method</p>
+    <p className="po-note">You should pay the remaining amount after completion of the service</p>
+  </>
+)}
 
       <button className="po-btn" disabled={busy || total <= 0} onClick={handleAgree}>
-        {busy ? "Processing..." : `Agree and pay Rs ${payable}`}
+        {busy ? "Processing..." : "Agree"}
       </button>
       {msg && <p className={`po-msg ${msg.type}`}>{msg.text}</p>}
     </section>
