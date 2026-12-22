@@ -24,15 +24,13 @@ function Categories({ onSelectCategory }) {
       .then((response) => response.json())
       .then((result) => {
         if (result.success) {
-          setCategories(result.data);
+          setCategories(result.data.filter((item) => item.parent === null));
         }
       })
       .catch((error) => {
         console.log("Error fetching categories:", error);
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -55,9 +53,7 @@ function Categories({ onSelectCategory }) {
 
               <h3>{category.name}</h3>
 
-              <p>
-                {categoryDetails[category.name]?.description}
-              </p>
+              <p>{categoryDetails[category.name]?.description}</p>
 
               <button onClick={() => onSelectCategory(category.name)}>
                 Explore →
