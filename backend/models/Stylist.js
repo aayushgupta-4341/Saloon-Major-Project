@@ -2,58 +2,53 @@ const mongoose = require("mongoose");
 
 const stylistSchema = new mongoose.Schema(
   {
-    name: {
-      type: String,
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       required: true,
     },
-    role: String,
-    experience: String,
-
-    // Optional Salon Reference
-    salonId: {
+    salon: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Salon",
-      required: false,
-    },
-
-    // Optional Phone Number
-    phone: {
-      type: String,
-      required: false,
-    },
-
-    category: {
-      type: String,
-      enum: ["Men", "Women", "Children"],
       required: true,
     },
-
-    subcategory: {
-      type: String,
-      enum: ["Hair Care", "Body Care"],
-      required: true,
+    branch: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Branch",
     },
-
-    specialization: [String],
-    rating: {
-      type: Number,
-      default: 0,
-    },
-    reviews: {
-      type: Number,
-      default: 0,
-    },
-    about: String,
-    photo: String,
-    certifications: [String],
-    professionalGallery: [String],
-    services: [
+    categories: [
       {
-        name: String,
-        price: Number,
-        duration: String,
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category",
       },
     ],
+    specialization: String,
+    experience: Number,
+    languages: [String],
+    gallery: [
+      {
+        image: String,
+        title: String,
+        likedBy: [
+          {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+          },
+        ],
+      },
+    ],
+    country: String,
+    offDays: [String],
+    ratingAverage: {
+      type: Number,
+      default: 0,
+    },
+    ratingCount: {
+      type: Number,
+      default: 0,
+    },
+    status: String,
+    certifications: [String],
   },
   { timestamps: true },
 );

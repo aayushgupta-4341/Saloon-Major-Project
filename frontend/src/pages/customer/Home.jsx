@@ -80,13 +80,12 @@ function Home() {
             <Categories onSelectCategory={handleCategorySelect} />
           </div>
 
-          {selectedCategory && !selectedSubcategory && (
+          {selectedCategory && (
             <Subcategories
               category={selectedCategory}
               onSelectSubcategory={setSelectedSubcategory}
             />
           )}
-
           {selectedCategory && selectedSubcategory && (
             <StylistList
               category={selectedCategory}

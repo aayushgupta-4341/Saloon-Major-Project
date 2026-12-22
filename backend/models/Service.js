@@ -23,6 +23,19 @@ const serviceSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    stylist: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Stylist",
+      required: true,
+    },
+    salon: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Salon",
+    },
+    status: {
+      type: String,
+      default: "active",
+    },
     image: {
       type: String,
       default: "",
