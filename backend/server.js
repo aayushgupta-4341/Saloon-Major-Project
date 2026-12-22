@@ -3,11 +3,11 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 
-// Load environment variables from backend/.env
+// Load environment variables
 require("dotenv").config({ path: __dirname + "/.env" });
 
-// Import Booking Model
-const Booking = require("./models/Booking");
+// Import Routes
+const bookingRoutes = require("./routes/bookingRoutes");
 
 const app = express();
 
@@ -19,6 +19,9 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.send("Salon API running");
 });
+
+// Booking Routes
+app.use("/api/bookings", bookingRoutes);
 
 // MongoDB Connection
 mongoose
@@ -35,3 +38,4 @@ mongoose
   .catch((error) => {
     console.error("MongoDB Connection Error:", error.message);
   });
+
