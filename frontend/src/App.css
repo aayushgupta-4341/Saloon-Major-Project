@@ -558,3 +558,258 @@ a {
     width: 100%;
   }
 }
+.stylist-profile button {
+  background: #e75480;
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.stylist-profile button:hover {
+  background: #c93d6b;
+  transform: translateY(-2px);
+}
+.professional-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 15px 0;
+}
+
+.professional-gallery img {
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s ease;
+}
+
+.professional-gallery img:hover {
+  transform: scale(1.05);
+}
+.salon-card button {
+  background: #d63384;
+  color: white;
+  border: none;
+  padding: 11px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.salon-card button:hover {
+  background: #ad2167;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(214, 51, 132, 0.25);
+}
+.salon-details button {
+  background: #333;
+  color: #fff;
+  border: none;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.salon-details button:hover {
+  background: #555;
+  transform: translateY(-2px);
+}
+.salon-section {
+  padding: 50px 6%;
+}
+
+.salon-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 25px;
+  margin-top: 25px;
+}
+
+.salon-card {
+  padding: 25px;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+}
+
+.salon-card h3 {
+  margin-bottom: 12px;
+}
+
+.salon-card p {
+  margin-bottom: 15px;
+}
+
+.salon-details {
+  margin-top: 30px;
+  padding: 25px;
+  border-radius: 15px;
+  background: #fff5fa;
+  line-height: 1.8;
+}
+.service-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.service-item button {
+  margin-bottom: 8px;
+}
+
+.stylist-profile > button {
+  margin-top: 15px;
+}
+
+.cart-section {
+  margin-top: 45px;
+  padding: 30px;
+  line-height: 1.8;
+}
+
+.cart-item {
+  margin: 18px 0;
+  padding: 15px;
+  border-bottom: 1px solid #ddd;
+}
+
+.cart-item button {
+  margin-top: 10px;
+}
+.cart-item button {
+  background: #d63384;
+  color: white;
+  border: none;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.cart-item button:hover {
+  background: #ad2167;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(214, 51, 132, 0.25);
+}
+.cart-nav-btn {
+  background: linear-gradient(135deg, #d63384, #a61e68);
+  color: white;
+  border: none;
+  padding: 11px 22px;
+  border-radius: 25px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(214, 51, 132, 0.25);
+  transition: all 0.3s ease;
+}
+
+.cart-nav-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 16px rgba(214, 51, 132, 0.35);
+}
+
+/* CART PAGE */
+.cart-page {
+  max-width: 1000px;
+  margin: 60px auto;
+  padding: 35px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+}
+
+.cart-page h1 {
+  text-align: center;
+  color: #c02670;
+  margin-bottom: 35px;
+}
+
+.cart-page h3 {
+  color: #333;
+}
+
+.cart-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px;
+  margin-bottom: 18px;
+  background: #fff5fa;
+  border: 1px solid #f5d5e5;
+  border-radius: 12px;
+}
+
+.cart-item p {
+  font-weight: 600;
+}
+
+.cart-item button {
+  background: #d63384;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cart-item button:hover {
+  background: #ad2167;
+}
+
+.cart-page h2 {
+  text-align: right;
+  color: #c02670;
+  margin: 30px 0;
+}
+
+.cart-page > button,
+.cart-page > div > button {
+  background: #d63384;
+  color: white;
+  border: none;
+  padding: 13px 22px;
+  border-radius: 9px;
+  margin: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cart-page > button:hover,
+.cart-page > div > button:hover {
+  background: #ad2167;
+}
+.back-salon-btn {
+  background: #222;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: 0.3s ease;
+}
+
+.back-salon-btn:hover {
+  background: #c58b68;
+  transform: translateY(-2px);
+}

@@ -1,4 +1,6 @@
+
 const stylistData = [
+  // 1. Razi's sample stylists
   {
     name: "Rahul Sharma",
     role: "Hair Stylist",
@@ -101,6 +103,71 @@ const stylistData = [
     professionalGallery: [],
     services: [
       { name: "Kids Skin Care", price: 300, duration: "30 min" }
+    ]
+  },
+
+  // 2. Team's sample stylists
+  {
+    name: "Priya Sharma",
+    role: "Senior Hair Stylist",
+    experience: "5 Years",
+    category: "Women",
+    subcategory: "Hair Care",
+    specialization: ["Hair Styling", "Hair Coloring"],
+    rating: 4.8,
+    reviews: 120,
+    about: "Professional hairstylist",
+    photo: "",
+    certifications: ["Professional Hair Styling"],
+    professionalGallery: ["image1.jpg"],
+    services: [
+      {
+        name: "Hair Cut",
+        price: 300,
+        duration: "30 mins"
+      }
+    ]
+  },
+  {
+    name: "Rahul Kumar",
+    role: "Hair Stylist",
+    experience: "3 Years",
+    category: "Men",
+    subcategory: "Hair Care",
+    specialization: ["Hair Cut", "Hair Styling"],
+    rating: 4.6,
+    reviews: 80,
+    about: "Professional hair stylist",
+    photo: "",
+    certifications: ["Hair Styling Certificate"],
+    professionalGallery: ["image2.jpg"],
+    services: [
+      {
+        name: "Hair Cut",
+        price: 200,
+        duration: "30 mins"
+      }
+    ]
+  },
+  {
+    name: "Anu",
+    role: "Beauty Specialist",
+    experience: "4 Years",
+    category: "Children",
+    subcategory: "Body Care",
+    specialization: ["Beauty Care"],
+    rating: 4.7,
+    reviews: 60,
+    about: "Professional beauty specialist",
+    photo: "",
+    certifications: ["Beauty Care Certificate"],
+    professionalGallery: ["image3.jpg"],
+    services: [
+      {
+        name: "Basic Care",
+        price: 250,
+        duration: "30 mins"
+      }
     ]
   }
 ];

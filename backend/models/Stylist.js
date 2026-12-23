@@ -1,14 +1,47 @@
+
 const mongoose = require("mongoose");
 
 const stylistSchema = new mongoose.Schema(
   {
+    // Team fields
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+
+    salon: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Salon",
+    },
+
+    branch: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Branch",
+    },
+
+    categories: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category",
+      },
+    ],
+
+    languages: [String],
+    country: String,
+    offDays: [String],
+    status: String,
+
+    // Browse module fields
     name: {
       type: String,
       required: true,
     },
 
     role: String,
-    experience: String,
+
+    experience: {
+      type: mongoose.Schema.Types.Mixed,
+    },
 
     category: {
       type: String,
@@ -22,7 +55,9 @@ const stylistSchema = new mongoose.Schema(
       required: true,
     },
 
-    specialization: [String],
+    specialization: {
+      type: mongoose.Schema.Types.Mixed,
+    },
 
     rating: {
       type: Number,
@@ -34,10 +69,34 @@ const stylistSchema = new mongoose.Schema(
       default: 0,
     },
 
+    ratingAverage: {
+      type: Number,
+      default: 0,
+    },
+
+    ratingCount: {
+      type: Number,
+      default: 0,
+    },
+
     about: String,
     photo: String,
     certifications: [String],
+
     professionalGallery: [String],
+
+    gallery: [
+      {
+        image: String,
+        title: String,
+        likedBy: [
+          {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+          },
+        ],
+      },
+    ],
 
     services: [
       {

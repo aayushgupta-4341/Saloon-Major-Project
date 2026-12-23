@@ -30,9 +30,7 @@ function Categories({ onSelectCategory }) {
       .catch((error) => {
         console.log("Error fetching categories:", error);
       })
-      .finally(() => {
-        setLoading(false);
-      });
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -55,9 +53,7 @@ function Categories({ onSelectCategory }) {
 
               <h3>{category.name}</h3>
 
-              <p>
-                {categoryDetails[category.name]?.description}
-              </p>
+              <p>{categoryDetails[category.name]?.description}</p>
 
               <button onClick={() => onSelectCategory(category.name)}>
                 Explore →

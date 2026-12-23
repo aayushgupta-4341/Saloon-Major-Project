@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "count": 1,
+  "data": [
+    {
+      "_id": "67a123456789012345678901",
+      "name": "Priya Sharma",
+      "role": "Senior Hair Stylist",
+      "experience": "5 Years",
+      "category": "Women",
+      "subcategory": "Hair Care",
+      "specialization": ["Hair Styling", "Hair Coloring"],
+      "rating": 4.8,
+      "reviews": 120,
+      "about": "Professional hairstylist",
+      "certifications": ["Professional Hair Styling", "Advanced Hair Coloring"],
+      "professionalGallery": ["image1.jpg", "image2.jpg"],
+      "services": [
+        {
+          "name": "Hair Cut",
+          "price": 300,
+          "duration": "30 mins"
+        }
+      ]
+    }
+  ]
+}

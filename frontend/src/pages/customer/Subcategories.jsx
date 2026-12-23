@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 function Subcategories({ category, onSelectSubcategory }) {
@@ -16,17 +17,18 @@ function Subcategories({ category, onSelectSubcategory }) {
   };
 
   useEffect(() => {
+    setLoading(true);
+
     fetch("http://localhost:5000/api/categories")
       .then((response) => response.json())
       .then((result) => {
         if (result.success) {
           const selectedCategory = result.data.find(
-            (item) => item.name === category
+            (item) =>
+              item.name.toLowerCase() === category.toLowerCase()
           );
 
-          if (selectedCategory) {
-            setSubcategories(selectedCategory.subcategories);
-          }
+          setSubcategories(selectedCategory?.subcategories || []);
         }
       })
       .catch((error) => {
@@ -49,17 +51,20 @@ function Subcategories({ category, onSelectSubcategory }) {
 
       {loading ? (
         <p>Loading subcategories...</p>
-      ) : (
+      ) : subcategories.length > 0 ? (
         <div className="category-list">
           {subcategories.map((item) => (
             <div className="category-card" key={item}>
               <div className="category-icon">
-                {subcategoryDetails[item]?.icon}
+                {subcategoryDetails[item]?.icon || "✨"}
               </div>
 
               <h3>{item}</h3>
 
-              <p>{subcategoryDetails[item]?.description}</p>
+              <p>
+                {subcategoryDetails[item]?.description ||
+                  "Explore our professional services."}
+              </p>
 
               <button onClick={() => onSelectSubcategory(item)}>
                 Explore →
@@ -67,6 +72,8 @@ function Subcategories({ category, onSelectSubcategory }) {
             </div>
           ))}
         </div>
+      ) : (
+        <p>No subcategories available.</p>
       )}
     </section>
   );
