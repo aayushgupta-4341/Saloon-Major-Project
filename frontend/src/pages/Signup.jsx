@@ -1,9 +1,9 @@
 import { useState } from "react";
 import "../styles/Auth.css";
 
-const API_URL = "http://localhost:5000/api/auth";
+const API_URL = `${import.meta.env.VITE_API_URL}/api/auth`;
 
-function Signup({ mobileNumber, onLogin, onBack }) {
+function Signup({ mobileNumber, signupToken, onLogin, onBack }) {
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
@@ -14,6 +14,14 @@ function Signup({ mobileNumber, onLogin, onBack }) {
   const handleSignup = async (e) => {
     e.preventDefault();
     setError("");
+
+    // Check signup verification token
+    if (!signupToken) {
+      setError(
+        "Mobile verification is missing. Please go back and verify OTP again."
+      );
+      return;
+    }
 
     // Name validation
     if (!/^[A-Za-z ]{3,40}$/.test(name.trim())) {
@@ -51,13 +59,21 @@ function Signup({ mobileNumber, onLogin, onBack }) {
           mobileNumber,
           age: Number(age),
           gender,
+          signupToken,
         }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message);
+        throw new Error(data.message || "Signup failed");
+      }
+
+      // Check login token
+      if (!data.token) {
+        throw new Error(
+          "Account created. Please return to login."
+        );
       }
 
       // Registration successful
@@ -97,9 +113,15 @@ function Signup({ mobileNumber, onLogin, onBack }) {
             />
           </div>
 
-          <p className="salon-success">
-            Mobile number verified
-          </p>
+          {signupToken ? (
+            <p className="salon-success">
+              Mobile number verified
+            </p>
+          ) : (
+            <p className="salon-error">
+              Please verify your mobile number again
+            </p>
+          )}
 
           <label htmlFor="signup-name">
             Full Name
@@ -158,7 +180,7 @@ function Signup({ mobileNumber, onLogin, onBack }) {
           <button
             type="submit"
             className="salon-auth-button"
-            disabled={loading}
+            disabled={loading || !signupToken}
           >
             {loading ? "Creating Account..." : "Sign Up"}
           </button>

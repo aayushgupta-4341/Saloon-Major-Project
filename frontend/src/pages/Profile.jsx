@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "../styles/Profile.css";
 
-const API_URL = "http://localhost:5000/api/profile";
+const API_URL = `${import.meta.env.VITE_API_URL}/api/profile`;
 
 function Profile({ token, onEdit, onLogout }) {
   const [customer, setCustomer] = useState(null);

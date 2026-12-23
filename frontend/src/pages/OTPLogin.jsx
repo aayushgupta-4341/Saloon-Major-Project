@@ -1,11 +1,12 @@
 import { useState } from "react";
 import "../styles/Auth.css";
 
-const API_URL = "http://localhost:5000/api/auth";
+const API_URL = `${import.meta.env.VITE_API_URL}/api/auth`;
 
 function OTPLogin({ onSignup, onLogin }) {
   const [mobileNumber, setMobileNumber] = useState("");
   const [otp, setOtp] = useState("");
+  const [demoOTP, setDemoOTP] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -16,6 +17,7 @@ function OTPLogin({ onSignup, onLogin }) {
     setError("");
     setMessage("");
 
+    // Mobile number validation
     if (!/^[6-9]\d{9}$/.test(mobileNumber)) {
       setError("Enter a valid 10-digit mobile number");
       return;
@@ -29,18 +31,29 @@ function OTPLogin({ onSignup, onLogin }) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ mobileNumber }),
+        body: JSON.stringify({
+          mobileNumber,
+        }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message);
+        throw new Error(
+          data.message || "Unable to request OTP"
+        );
       }
 
       setOtpSent(true);
       setOtp("");
-      setMessage("OTP generated successfully");
+
+      // Display OTP directly on the website in demo mode
+      setDemoOTP(data.demoOTP || "");
+
+      setMessage(
+        data.message || "OTP requested successfully"
+      );
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -53,6 +66,7 @@ function OTPLogin({ onSignup, onLogin }) {
     setError("");
     setMessage("");
 
+    // OTP validation
     if (!/^\d{4}$/.test(otp)) {
       setError("Enter a valid 4-digit OTP");
       return;
@@ -75,19 +89,48 @@ function OTPLogin({ onSignup, onLogin }) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message);
+        throw new Error(
+          data.message || "OTP verification failed"
+        );
       }
 
+      // New customer: Continue to signup
       if (data.isNewCustomer) {
-        onSignup(mobileNumber);
+        if (!data.signupToken) {
+          throw new Error(
+            "Signup verification failed. Please verify OTP again."
+          );
+        }
+
+        setDemoOTP("");
+        onSignup(mobileNumber, data.signupToken);
+
       } else {
+        // Existing customer: Login
+        if (!data.token) {
+          throw new Error(
+            "Login failed. Please try again."
+          );
+        }
+
+        setDemoOTP("");
         onLogin(data.token);
       }
+
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Change mobile number
+  const changeMobileNumber = () => {
+    setOtpSent(false);
+    setOtp("");
+    setDemoOTP("");
+    setMessage("");
+    setError("");
   };
 
   return (
@@ -100,12 +143,15 @@ function OTPLogin({ onSignup, onLogin }) {
           Login or create your account
         </p>
 
-        <label>Mobile Number</label>
+        <label htmlFor="login-mobile">
+          Mobile Number
+        </label>
 
         <div className="salon-mobile-input">
           <span>+91</span>
 
           <input
+            id="login-mobile"
             type="tel"
             placeholder="Enter mobile number"
             value={mobileNumber}
@@ -131,18 +177,37 @@ function OTPLogin({ onSignup, onLogin }) {
 
         {otpSent && (
           <>
-            <label>Enter OTP</label>
+            {/* Display generated demo OTP */}
+            {demoOTP && (
+              <div className="salon-demo-otp">
+                <p>Your  OTP</p>
+
+                <strong>{demoOTP}</strong>
+
+                <small>
+                  Enter this OTP below to continue
+                </small>
+              </div>
+            )}
+
+            <label htmlFor="login-otp">
+              Enter OTP
+            </label>
 
             <input
+              id="login-otp"
               className="salon-auth-input"
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               placeholder="Enter 4-digit OTP"
               maxLength={4}
               value={otp}
               disabled={loading}
               onChange={(e) =>
-                setOtp(e.target.value.replace(/\D/g, ""))
+                setOtp(
+                  e.target.value.replace(/\D/g, "")
+                )
               }
             />
 
@@ -165,12 +230,7 @@ function OTPLogin({ onSignup, onLogin }) {
             <button
               className="salon-text-button"
               disabled={loading}
-              onClick={() => {
-                setOtpSent(false);
-                setOtp("");
-                setMessage("");
-                setError("");
-              }}
+              onClick={changeMobileNumber}
             >
               Change Mobile Number
             </button>

@@ -189,3 +189,38 @@
         font-size: 26px;
     }
 }
+/* ==================================
+   DEMO OTP DISPLAY
+================================== */
+
+.salon-demo-otp {
+    background: #f5e9dc;
+    border: 1px solid #dfc9b5;
+    border-radius: 10px;
+    padding: 16px;
+    margin: 16px 0;
+    text-align: center;
+}
+
+.salon-demo-otp p {
+    color: #795548;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.salon-demo-otp strong {
+    display: block;
+    color: #593727;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 8px;
+    margin-bottom: 8px;
+}
+
+.salon-demo-otp small {
+    display: block;
+    color: #876c5d;
+    font-size: 12px;
+    line-height: 1.5;
+}
