@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 function Subcategories({ category, onSelectSubcategory }) {
@@ -5,21 +6,13 @@ function Subcategories({ category, onSelectSubcategory }) {
   const [loading, setLoading] = useState(true);
 
   const subcategoryDetails = {
-    "Hair care": {
+    "Hair Care": {
       icon: "✂️",
       description: "Haircut, Hair Styling & Hair Treatment",
     },
-    "Body care": {
+    "Body Care": {
       icon: "🧖",
       description: "Body Grooming, Skin Care & Beauty",
-    },
-    "Beard care": {
-      icon: "🧔",
-      description: "Beard Styling & Grooming",
-    },
-    Makeup: {
-      icon: "💄",
-      description: "Makeup & Beauty Services",
     },
   };
 
@@ -32,15 +25,10 @@ function Subcategories({ category, onSelectSubcategory }) {
         if (result.success) {
           const selectedCategory = result.data.find(
             (item) =>
-              item.name.toLowerCase() === category.toLowerCase() &&
-              item.parent === null,
+              item.name.toLowerCase() === category.toLowerCase()
           );
 
-          const filtered = result.data.filter(
-            (item) => item.parent === selectedCategory?._id,
-          );
-
-          setSubcategories(filtered);
+          setSubcategories(selectedCategory?.subcategories || []);
         }
       })
       .catch((error) => {
@@ -54,34 +42,38 @@ function Subcategories({ category, onSelectSubcategory }) {
   return (
     <section className="categories-section subcategories-section">
       <p className="section-label">EXPLORE SERVICES</p>
+
       <h2>{category} Services</h2>
+
       <p className="section-description">
         Choose the service category you are looking for.
       </p>
 
       {loading ? (
         <p>Loading subcategories...</p>
-      ) : (
+      ) : subcategories.length > 0 ? (
         <div className="category-list">
           {subcategories.map((item) => (
-            <div className="category-card" key={item._id}>
+            <div className="category-card" key={item}>
               <div className="category-icon">
-                {subcategoryDetails[item.name]?.icon || "✨"}
+                {subcategoryDetails[item]?.icon || "✨"}
               </div>
 
-              <h3>{item.name}</h3>
+              <h3>{item}</h3>
 
               <p>
-                {subcategoryDetails[item.name]?.description ||
+                {subcategoryDetails[item]?.description ||
                   "Explore our professional services."}
               </p>
 
-              <button onClick={() => onSelectSubcategory(item.name)}>
+              <button onClick={() => onSelectSubcategory(item)}>
                 Explore →
               </button>
             </div>
           ))}
         </div>
+      ) : (
+        <p>No subcategories available.</p>
       )}
     </section>
   );
