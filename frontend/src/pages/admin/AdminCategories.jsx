@@ -1,347 +1,246 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./Admin.css";
 
-// Temporary category records
-const initialCategories = [
-  {
-    id: "CAT001",
-    name: "Haircut",
-    audience: "Unisex",
-    description: "Professional hair cutting services",
-    status: "Active",
-  },
-  {
-    id: "CAT002",
-    name: "Hair Styling",
-    audience: "Unisex",
-    description: "Hair styling for different occasions",
-    status: "Active",
-  },
-  {
-    id: "CAT003",
-    name: "Hair Coloring",
-    audience: "Unisex",
-    description: "Hair coloring and highlights",
-    status: "Active",
-  },
-  {
-    id: "CAT004",
-    name: "Facial",
-    audience: "Unisex",
-    description: "Facial and skincare services",
-    status: "Active",
-  },
-  {
-    id: "CAT005",
-    name: "Hair Spa",
-    audience: "Unisex",
-    description: "Hair care and spa treatments",
-    status: "Active",
-  },
-  {
-    id: "CAT006",
-    name: "Manicure",
-    audience: "Unisex",
-    description: "Hand and nail care services",
-    status: "Active",
-  },
-  {
-    id: "CAT007",
-    name: "Pedicure",
-    audience: "Unisex",
-    description: "Foot and nail care services",
-    status: "Active",
-  },
-  {
-    id: "CAT008",
-    name: "Bridal Makeup",
-    audience: "Women",
-    description: "Makeup services for bridal occasions",
-    status: "Inactive",
-  },
-];
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-const emptyForm = {
-  name: "",
-  audience: "Unisex",
-  description: "",
+const PAGE_LIMIT = 10;
+
+const formatDate = (date) => {
+  if (!date) return "Not available";
+
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 };
 
-function AdminCategories() {
-  const [categories, setCategories] = useState(
-    initialCategories
-  );
+function AdminCategories({ token, onLogout }) {
+  const [categories, setCategories] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [availability, setAvailability] = useState(null);
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [audienceFilter, setAudienceFilter] = useState("All");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [subcategoryFilter, setSubcategoryFilter] =
+    useState("all");
 
-  const [showForm, setShowForm] = useState(false);
-  const [editingCategory, setEditingCategory] = useState(null);
-  const [formData, setFormData] = useState(emptyForm);
+  const [allowedValues, setAllowedValues] = useState({
+    categories: ["Men", "Women", "Children"],
+    subcategories: ["Hair Care", "Body Care"],
+  });
+
+  const [selectedCategory, setSelectedCategory] =
+    useState(null);
+
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [confirmAction, setConfirmAction] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);
 
-  // Category statistics
-  const totalCategories = categories.length;
+  const [integrationPending, setIntegrationPending] =
+    useState(false);
 
-  const activeCategories = categories.filter(
-    (category) => category.status === "Active"
-  ).length;
+  const [resultsComplete, setResultsComplete] =
+    useState(false);
 
-  const inactiveCategories = categories.filter(
-    (category) => category.status === "Inactive"
-  ).length;
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const stats = [
+  // Fetch categories from protected API
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      setError("Admin authentication required.");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+    setSelectedCategory(null);
+
+    const fetchCategories = async () => {
+      try {
+        const params = new URLSearchParams({
+          search: search.trim(),
+          category: categoryFilter,
+          subcategory: subcategoryFilter,
+          page: String(page),
+          limit: String(PAGE_LIMIT),
+        });
+
+        const response = await fetch(
+          `${API_URL}/api/admin/categories?${params.toString()}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (
+          response.status === 401 ||
+          response.status === 403
+        ) {
+          setError("Admin session expired or access denied.");
+          onLogout?.();
+          return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to fetch categories"
+          );
+        }
+
+        if (
+          !Array.isArray(data.categories) ||
+          !data.stats
+        ) {
+          throw new Error("Invalid Category API response");
+        }
+
+        if (controller.signal.aborted) return;
+
+        setCategories(data.categories);
+        setStats(data.stats);
+        setAvailability(data.availability);
+
+        setIntegrationPending(
+          Boolean(data.integrationPending)
+        );
+
+        setResultsComplete(
+          Boolean(data.resultsComplete)
+        );
+
+        setPagination(data.pagination);
+        setUpdatedAt(data.updatedAt);
+
+        if (data.allowedValues) {
+          setAllowedValues(data.allowedValues);
+        }
+      } catch (err) {
+        if (
+          err.name === "AbortError" ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        setError(
+          err.message === "Failed to fetch"
+            ? "Unable to connect to the backend server."
+            : err.message || "Unable to fetch categories"
+        );
+
+        setCategories([]);
+        setStats(null);
+        setAvailability(null);
+        setPagination(null);
+        setUpdatedAt(null);
+        setIntegrationPending(false);
+        setResultsComplete(false);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    const timeout = setTimeout(fetchCategories, 300);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [
+    token,
+    search,
+    categoryFilter,
+    subcategoryFilter,
+    page,
+    refreshKey,
+    onLogout,
+  ]);
+
+  // Format statistics
+  const getStatValue = (value) => {
+    if (loading) return "...";
+
+    if (
+      error ||
+      value === null ||
+      value === undefined
+    ) {
+      return "\u2014";
+    }
+
+    return Number(value).toLocaleString("en-IN");
+  };
+
+  const categoryStats = [
     {
       title: "Total Categories",
-      value: totalCategories,
+      value: stats?.totalCategories,
       icon: "\u25A4",
       color: "blue",
-      description: "All service categories",
+      description: "All registered categories",
     },
     {
-      title: "Active Categories",
-      value: activeCategories,
-      icon: "\u2713",
+      title: "Total Subcategories",
+      value: stats?.totalSubcategories,
+      icon: "\u25A6",
       color: "green",
-      description: "Available categories",
+      description: "Category and subcategory combinations",
     },
     {
-      title: "Inactive Categories",
-      value: inactiveCategories,
-      icon: "\u2212",
+      title: "Hair Care Categories",
+      value: stats?.hairCareCategories,
+      icon: "\u2702",
       color: "orange",
-      description: "Disabled categories",
+      description: "Categories offering hair care",
+    },
+    {
+      title: "Body Care Categories",
+      value: stats?.bodyCareCategories,
+      icon: "\u2726",
+      color: "purple",
+      description: "Categories offering body care",
     },
   ];
-
-  // Search and filter categories
-  const filteredCategories = categories.filter((category) => {
-    const searchValue = search.trim().toLowerCase();
-
-    const matchesSearch = [
-      category.id,
-      category.name,
-      category.description,
-      category.audience,
-    ].some((value) =>
-      value.toLowerCase().includes(searchValue)
-    );
-
-    const matchesStatus =
-      statusFilter === "All" ||
-      category.status === statusFilter;
-
-    const matchesAudience =
-      audienceFilter === "All" ||
-      category.audience === audienceFilter;
-
-    return (
-      matchesSearch &&
-      matchesStatus &&
-      matchesAudience
-    );
-  });
 
   // Reset filters
   const resetFilters = () => {
     setSearch("");
-    setStatusFilter("All");
-    setAudienceFilter("All");
+    setCategoryFilter("all");
+    setSubcategoryFilter("all");
+    setPage(1);
   };
 
-  // Open add category form
-  const openAddForm = () => {
-    setEditingCategory(null);
-    setFormData({ ...emptyForm });
-    setError("");
-    setMessage("");
-    setShowForm(true);
+  // Refresh records
+  const refreshCategories = () => {
+    setRefreshKey((previous) => previous + 1);
   };
 
-  // Open edit category form
-  const openEditForm = (category) => {
-    setEditingCategory(category);
+  const canGoPrevious =
+    !loading && !error && page > 1;
 
-    setFormData({
-      name: category.name,
-      audience: category.audience,
-      description: category.description,
-    });
-
-    setError("");
-    setMessage("");
-    setShowForm(true);
-  };
-
-  // Close category form
-  const closeForm = () => {
-    setShowForm(false);
-    setEditingCategory(null);
-    setFormData({ ...emptyForm });
-    setError("");
-  };
-
-  // Handle input changes
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-
-    setError("");
-  };
-
-  // Add or update category
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
-    const name = formData.name.trim().replace(/\s+/g, " ");
-    const description = formData.description.trim();
-
-    // Name validation
-    if (name.length < 3 || name.length > 50) {
-      setError(
-        "Category name must contain 3 to 50 characters."
-      );
-      return;
-    }
-
-    if (!/^[A-Za-z0-9][A-Za-z0-9 &'-]*$/.test(name)) {
-      setError(
-        "Please enter a valid category name."
-      );
-      return;
-    }
-
-    // Audience validation
-    if (
-      !["Men", "Women", "Unisex"].includes(
-        formData.audience
-      )
-    ) {
-      setError("Please select a valid audience.");
-      return;
-    }
-
-    // Description validation
-    if (
-      description.length < 5 ||
-      description.length > 200
-    ) {
-      setError(
-        "Description must contain 5 to 200 characters."
-      );
-      return;
-    }
-
-    // Duplicate category validation
-    const duplicate = categories.some(
-      (category) =>
-        category.name.toLowerCase() ===
-          name.toLowerCase() &&
-        category.audience === formData.audience &&
-        category.id !== editingCategory?.id
-    );
-
-    if (duplicate) {
-      setError(
-        "This category already exists for the selected audience."
-      );
-      return;
-    }
-
-    if (editingCategory) {
-      // Update existing category
-      setCategories((previous) =>
-        previous.map((category) =>
-          category.id === editingCategory.id
-            ? {
-                ...category,
-                name,
-                audience: formData.audience,
-                description,
-              }
-            : category
-        )
-      );
-
-      setMessage("Category updated successfully.");
-    } else {
-      // Generate a new category ID
-      const nextNumber =
-        Math.max(
-          0,
-          ...categories.map((category) =>
-            Number(category.id.replace("CAT", ""))
-          )
-        ) + 1;
-
-      const newCategory = {
-        id: `CAT${String(nextNumber).padStart(3, "0")}`,
-        name,
-        audience: formData.audience,
-        description,
-        status: "Active",
-      };
-
-      setCategories((previous) => [
-        ...previous,
-        newCategory,
-      ]);
-
-      setMessage("Category added successfully.");
-    }
-
-    resetFilters();
-    closeForm();
-  };
-
-  // Request status change
-  const requestStatusChange = (category) => {
-    setMessage("");
-
-    setConfirmAction({
-      category,
-      newStatus:
-        category.status === "Active"
-          ? "Inactive"
-          : "Active",
-    });
-  };
-
-  // Confirm status change
-  const updateCategoryStatus = () => {
-    if (!confirmAction) return;
-
-    const { category, newStatus } = confirmAction;
-
-    setCategories((previous) =>
-      previous.map((item) =>
-        item.id === category.id
-          ? {
-              ...item,
-              status: newStatus,
-            }
-          : item
-      )
-    );
-
-    setMessage(
-      `${category.name} ${
-        newStatus === "Active"
-          ? "activated"
-          : "deactivated"
-      } successfully.`
-    );
-
-    setConfirmAction(null);
-  };
+  const canGoNext =
+    !loading &&
+    !error &&
+    resultsComplete &&
+    pagination?.totalPages != null &&
+    page < pagination.totalPages;
 
   return (
     <div className="admin-categories-page">
@@ -352,24 +251,92 @@ function AdminCategories() {
           <h1>Category Management</h1>
 
           <p>
-            Organize and manage service categories
-            available on the platform.
+            Monitor and manage salon service categories
+            and subcategories.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="admin-primary-button"
-          onClick={openAddForm}
-        >
-          + Add Category
-        </button>
       </section>
 
-      {/* STATISTICS */}
-      <section className="admin-stats-grid admin-category-stats">
+      {/* API CONNECTION STATUS */}
+      <section
+        className="admin-panel"
+        style={{ marginBottom: "20px" }}
+      >
+        <div className="admin-panel-header">
+          <div>
+            <h3>Category API Status</h3>
 
-        {stats.map((stat) => (
+            <p role="status">
+              {loading
+                ? "Fetching category information..."
+                : error
+                ? "Unable to connect to Category API"
+                : "Connected to protected Category API"}
+            </p>
+
+            {!loading && !error && updatedAt && (
+              <p style={{ marginTop: "6px" }}>
+                Last updated:{" "}
+                {new Date(updatedAt).toLocaleString(
+                  "en-IN"
+                )}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="admin-outline-button"
+            onClick={refreshCategories}
+            disabled={loading}
+          >
+            {loading ? "Loading..." : "Refresh"}
+          </button>
+        </div>
+
+        {error && (
+          <div
+            className="admin-demo-notice"
+            role="alert"
+          >
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && integrationPending && (
+          <div className="admin-demo-notice">
+            <strong>
+              Shared Category Model Integration Pending
+            </strong>
+
+            <p style={{ marginTop: "6px" }}>
+              The Category API is connected successfully.
+              Actual category records will appear after
+              the shared Category model is integrated.
+            </p>
+
+            <p style={{ marginTop: "6px" }}>
+              Category model:{" "}
+              {availability?.categories
+                ? "Available"
+                : "Not integrated"}
+            </p>
+          </div>
+        )}
+
+        <p style={{ marginTop: "12px", fontSize: "13px" }}>
+          Adding, editing and deleting categories will
+          be enabled after the category management
+          workflow is finalized.
+        </p>
+      </section>
+
+      {/* STATISTICS CARDS */}
+      <section
+        className="admin-stats-grid"
+        aria-busy={loading}
+      >
+        {categoryStats.map((stat) => (
           <article
             className="admin-stat-card"
             key={stat.title}
@@ -384,105 +351,108 @@ function AdminCategories() {
               </div>
             </div>
 
-            <h2>{stat.value}</h2>
+            <h2>{getStatValue(stat.value)}</h2>
+
             <p>{stat.description}</p>
           </article>
         ))}
-
       </section>
 
-      {/* SUCCESS MESSAGE */}
-      {message && (
-        <div
-          className="admin-success-message"
-          role="status"
-        >
-          <span>{"\u2713"} {message}</span>
-
-          <button
-            type="button"
-            onClick={() => setMessage("")}
-            aria-label="Dismiss message"
-          >
-            {"\u00D7"}
-          </button>
-        </div>
-      )}
-
-      {/* CATEGORY TABLE */}
+      {/* CATEGORY RECORDS */}
       <section className="admin-panel">
 
         <div className="admin-panel-header">
           <div>
-            <h3>Service Categories</h3>
-            <p>Manage all available categories</p>
+            <h3>Registered Categories</h3>
+            <p>Review categories and subcategories</p>
           </div>
 
           <span className="admin-panel-tag">
-            {filteredCategories.length} categories
+            {loading
+              ? "Loading..."
+              : error || !resultsComplete
+              ? "Count unavailable"
+              : `${pagination?.totalRecords ?? 0} categories`}
           </span>
         </div>
 
-        {/* FILTERS */}
+        {/* SEARCH AND FILTERS */}
         <div className="admin-filter-bar">
 
           <div className="admin-search-field">
-
-            <label htmlFor="category-search">
+            <label htmlFor="admin-category-search">
               Search Categories
             </label>
 
             <input
-              id="category-search"
+              id="admin-category-search"
               type="search"
-              placeholder="Search category name..."
+              placeholder="Search category or subcategory..."
+              maxLength={100}
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
-
           </div>
 
           <div className="admin-filter-field">
-
-            <label htmlFor="category-audience">
-              Audience
+            <label htmlFor="admin-category-filter">
+              Category
             </label>
 
             <select
-              id="category-audience"
-              value={audienceFilter}
-              onChange={(event) =>
-                setAudienceFilter(event.target.value)
-              }
+              id="admin-category-filter"
+              value={categoryFilter}
+              onChange={(event) => {
+                setCategoryFilter(event.target.value);
+                setPage(1);
+              }}
             >
-              <option value="All">All Audiences</option>
-              <option value="Men">Men</option>
-              <option value="Women">Women</option>
-              <option value="Unisex">Unisex</option>
-            </select>
+              <option value="all">
+                All Categories
+              </option>
 
+              {allowedValues.categories.map((category) => (
+                <option
+                  key={category}
+                  value={category}
+                >
+                  {category}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="admin-filter-field">
-
-            <label htmlFor="category-status">
-              Status
+            <label htmlFor="admin-subcategory-filter">
+              Subcategory
             </label>
 
             <select
-              id="category-status"
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value)
-              }
+              id="admin-subcategory-filter"
+              value={subcategoryFilter}
+              onChange={(event) => {
+                setSubcategoryFilter(event.target.value);
+                setPage(1);
+              }}
             >
-              <option value="All">All Statuses</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
+              <option value="all">
+                All Subcategories
+              </option>
 
+              {allowedValues.subcategories.map(
+                (subcategory) => (
+                  <option
+                    key={subcategory}
+                    value={subcategory}
+                  >
+                    {subcategory}
+                  </option>
+                )
+              )}
+            </select>
           </div>
 
           <button
@@ -492,99 +462,97 @@ function AdminCategories() {
           >
             Reset Filters
           </button>
-
         </div>
 
-        {/* TABLE */}
+        {/* CATEGORY TABLE */}
         <div className="admin-table-wrapper">
-
-          <table className="admin-table admin-categories-table">
+          <table className="admin-table">
 
             <thead>
               <tr>
                 <th>Category ID</th>
                 <th>Category Name</th>
-                <th>Audience</th>
-                <th>Description</th>
-                <th>Status</th>
+                <th>Subcategories</th>
+                <th>Total Subcategories</th>
+                <th>Created Date</th>
                 <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-
-              {filteredCategories.length > 0 ? (
-                filteredCategories.map((category) => (
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="admin-empty-state"
+                  >
+                    Loading category records...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="admin-empty-state"
+                  >
+                    Unable to load category records.
+                    Please try refreshing.
+                  </td>
+                </tr>
+              ) : integrationPending ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="admin-empty-state"
+                  >
+                    Category records will be available
+                    after shared model integration.
+                  </td>
+                </tr>
+              ) : categories.length > 0 ? (
+                categories.map((category) => (
                   <tr key={category.id}>
 
-                    <td>{category.id}</td>
+                    <td title={category.id}>
+                      {category.id
+                        ? category.id.slice(-8)
+                        : "\u2014"}
+                    </td>
 
                     <td>
-                      <div className="admin-category-name">
-
-                        <div className="admin-category-icon">
+                      <div className="admin-user-name">
+                        <div className="admin-user-avatar">
                           {"\u25A4"}
                         </div>
 
-                        <strong>{category.name}</strong>
-
+                        <span>{category.name}</span>
                       </div>
                     </td>
 
                     <td>
-                      <span className="admin-role-label">
-                        {category.audience}
-                      </span>
-                    </td>
-
-                    <td className="admin-category-description">
-                      {category.description}
+                      {category.subcategories?.length
+                        ? category.subcategories.join(", ")
+                        : "Not available"}
                     </td>
 
                     <td>
-                      <span
-                        className={`admin-status ${
-                          category.status === "Active"
-                            ? "confirmed"
-                            : "cancelled"
-                        }`}
+                      {category.subcategories?.length ?? 0}
+                    </td>
+
+                    <td>
+                      {formatDate(category.createdAt)}
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        className="admin-outline-button"
+                        onClick={() =>
+                          setSelectedCategory(category)
+                        }
                       >
-                        {category.status}
-                      </span>
-                    </td>
-
-                    <td>
-
-                      <div className="admin-category-actions">
-
-                        <button
-                          type="button"
-                          className="admin-outline-button"
-                          onClick={() =>
-                            openEditForm(category)
-                          }
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          className={
-                            category.status === "Active"
-                              ? "admin-suspend-button"
-                              : "admin-approve-button"
-                          }
-                          onClick={() =>
-                            requestStatusChange(category)
-                          }
-                        >
-                          {category.status === "Active"
-                            ? "Deactivate"
-                            : "Activate"}
-                        </button>
-
-                      </div>
-
+                        View
+                      </button>
                     </td>
 
                   </tr>
@@ -595,268 +563,185 @@ function AdminCategories() {
                     colSpan={6}
                     className="admin-empty-state"
                   >
-                    No categories found.
+                    No categories found matching your
+                    filters.
                   </td>
                 </tr>
               )}
-
             </tbody>
-
           </table>
-
         </div>
 
-        <div className="admin-table-footer">
-          Showing {filteredCategories.length} of{" "}
-          {totalCategories} categories
-        </div>
+        {/* PAGINATION */}
+        <div
+          className="admin-table-footer"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <span>
+            {loading
+              ? "Loading records..."
+              : error
+              ? "Records unavailable"
+              : resultsComplete
+              ? `Showing ${categories.length} of ${
+                  pagination?.totalRecords ?? 0
+                } matching categories`
+              : "Total records unavailable"}
+          </span>
 
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+            }}
+          >
+            <button
+              type="button"
+              className="admin-outline-button"
+              disabled={!canGoPrevious}
+              onClick={() =>
+                setPage((previous) =>
+                  Math.max(1, previous - 1)
+                )
+              }
+            >
+              Previous
+            </button>
+
+            <span>
+              Page {page}
+              {resultsComplete &&
+              pagination?.totalPages > 0
+                ? ` of ${pagination.totalPages}`
+                : ""}
+            </span>
+
+            <button
+              type="button"
+              className="admin-outline-button"
+              disabled={!canGoNext}
+              onClick={() =>
+                setPage((previous) => previous + 1)
+              }
+            >
+              Next
+            </button>
+          </div>
+        </div>
       </section>
 
-      {/* ADD / EDIT CATEGORY POPUP */}
-      {showForm && (
+      {/* CATEGORY DETAILS POPUP */}
+      {selectedCategory && (
         <div
           className="admin-modal-overlay"
-          onClick={closeForm}
+          onClick={() => setSelectedCategory(null)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
-              closeForm();
+              setSelectedCategory(null);
             }
           }}
         >
-
           <section
-            className="admin-modal admin-category-modal"
+            className="admin-modal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="category-form-title"
+            aria-labelledby="category-details-title"
             onClick={(event) => event.stopPropagation()}
           >
-
             <div className="admin-modal-header">
-
-              <h3 id="category-form-title">
-                {editingCategory
-                  ? "Edit Category"
-                  : "Add New Category"}
+              <h3 id="category-details-title">
+                Category Details
               </h3>
 
               <button
                 type="button"
                 className="admin-modal-close"
-                onClick={closeForm}
-                aria-label="Close category form"
+                onClick={() => setSelectedCategory(null)}
+                aria-label="Close category details"
+                autoFocus
               >
                 {"\u00D7"}
               </button>
-
             </div>
 
-            <form
-              className="admin-category-form"
-              onSubmit={handleSubmit}
-            >
-
-              {error && (
-                <div
-                  className="admin-form-error"
-                  role="alert"
-                >
-                  {error}
-                </div>
-              )}
-
-              <div className="admin-category-form-field">
-
-                <label htmlFor="category-name">
-                  Category Name *
-                </label>
-
-                <input
-                  id="category-name"
-                  name="name"
-                  type="text"
-                  placeholder="Enter category name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  maxLength={50}
-                  required
-                  autoFocus
-                />
-
+            <div className="admin-user-profile">
+              <div className="admin-large-avatar">
+                {"\u25A4"}
               </div>
 
-              <div className="admin-category-form-field">
+              <h2>{selectedCategory.name}</h2>
 
-                <label htmlFor="form-audience">
-                  Target Audience *
-                </label>
-
-                <select
-                  id="form-audience"
-                  name="audience"
-                  value={formData.audience}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="Unisex">Unisex</option>
-                  <option value="Men">Men</option>
-                  <option value="Women">Women</option>
-                </select>
-
-              </div>
-
-              <div className="admin-category-form-field">
-
-                <label htmlFor="category-description">
-                  Description *
-                </label>
-
-                <textarea
-                  id="category-description"
-                  name="description"
-                  placeholder="Enter category description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  rows={4}
-                  maxLength={200}
-                  required
-                />
-
-                <small className="admin-character-count">
-                  {formData.description.length}/200
-                </small>
-
-              </div>
-
-              {!editingCategory && (
-                <div className="admin-category-form-note">
-                  New categories are active by default.
-                </div>
-              )}
-
-              <div className="admin-category-form-buttons">
-
-                <button
-                  type="button"
-                  className="admin-outline-button"
-                  onClick={closeForm}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="admin-primary-button"
-                >
-                  {editingCategory
-                    ? "Save Changes"
-                    : "Add Category"}
-                </button>
-
-              </div>
-
-            </form>
-
-          </section>
-
-        </div>
-      )}
-
-      {/* STATUS CONFIRMATION POPUP */}
-      {confirmAction && (
-        <div
-          className="admin-modal-overlay"
-          onClick={() => setConfirmAction(null)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setConfirmAction(null);
-            }
-          }}
-        >
-
-          <section
-            className="admin-modal admin-confirm-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="category-confirm-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-
-            <div className="admin-modal-header">
-
-              <h3 id="category-confirm-title">
-                Confirm Status Change
-              </h3>
-
-              <button
-                type="button"
-                className="admin-modal-close"
-                onClick={() => setConfirmAction(null)}
-                aria-label="Close confirmation"
-              >
-                {"\u00D7"}
-              </button>
-
+              <p>Service Category</p>
             </div>
 
-            <div className="admin-confirm-content">
+            <div className="admin-user-details-grid">
 
-              <div className="admin-confirm-icon">
-                !
+              <div>
+                <label>Category ID</label>
+
+                <p style={{ overflowWrap: "anywhere" }}>
+                  {selectedCategory.id}
+                </p>
               </div>
 
-              <h3>
-                {confirmAction.newStatus === "Active"
-                  ? "Activate Category?"
-                  : "Deactivate Category?"}
-              </h3>
+              <div>
+                <label>Category Name</label>
+                <p>{selectedCategory.name}</p>
+              </div>
 
-              <p>
-                Are you sure you want to{" "}
-                {confirmAction.newStatus === "Active"
-                  ? "activate"
-                  : "deactivate"}{" "}
-                <strong>
-                  {confirmAction.category.name}
-                </strong>
-                ?
-              </p>
+              <div>
+                <label>Subcategories</label>
 
-              <div className="admin-confirm-note">
-                This change affects the sample category
-                status only. Backend integration is pending.
+                <p>
+                  {selectedCategory.subcategories?.length
+                    ? selectedCategory.subcategories.join(", ")
+                    : "Not available"}
+                </p>
+              </div>
+
+              <div>
+                <label>Total Subcategories</label>
+
+                <p>
+                  {selectedCategory.subcategories?.length ?? 0}
+                </p>
+              </div>
+
+              <div>
+                <label>Created Date</label>
+
+                <p>
+                  {formatDate(selectedCategory.createdAt)}
+                </p>
+              </div>
+
+              <div>
+                <label>Last Updated</label>
+
+                <p>
+                  {formatDate(selectedCategory.updatedAt)}
+                </p>
               </div>
 
             </div>
 
             <div className="admin-modal-footer">
-
               <button
                 type="button"
-                className="admin-outline-button"
-                onClick={() => setConfirmAction(null)}
-                autoFocus
+                className="admin-primary-button"
+                onClick={() => setSelectedCategory(null)}
               >
-                Cancel
+                Close
               </button>
-
-              <button
-                type="button"
-                className={
-                  confirmAction.newStatus === "Active"
-                    ? "admin-approve-button"
-                    : "admin-suspend-button"
-                }
-                onClick={updateCategoryStatus}
-              >
-                Confirm
-              </button>
-
             </div>
-
           </section>
-
         </div>
       )}
 

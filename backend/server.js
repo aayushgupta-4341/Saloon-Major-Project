@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -11,6 +10,8 @@ const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
 const adminUsersRoutes = require("./routes/adminUsersRoutes");
 const adminSalonsRoutes = require("./routes/adminSalonsRoutes");
 const adminBookingsRoutes = require("./routes/adminBookingsRoutes");
+const adminCategoriesRoutes = require("./routes/adminCategoriesRoutes");
+const adminPaymentsRoutes = require("./routes/adminPaymentsRoutes");
 
 const app = express();
 
@@ -29,6 +30,8 @@ app.use("/api/admin/dashboard", adminDashboardRoutes);
 app.use("/api/admin/users", adminUsersRoutes);
 app.use("/api/admin/salons", adminSalonsRoutes);
 app.use("/api/admin/bookings", adminBookingsRoutes);
+app.use("/api/admin/categories", adminCategoriesRoutes);
+app.use("/api/admin/payments", adminPaymentsRoutes);
 
 // Server port
 const PORT = process.env.PORT || 5000;
@@ -55,6 +58,8 @@ const startServer = async () => {
       console.log("Admin user management routes registered");
       console.log("Admin salon management routes registered");
       console.log("Admin booking management routes registered");
+      console.log("Admin category management routes registered");
+      console.log("Admin payment management routes registered");
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);

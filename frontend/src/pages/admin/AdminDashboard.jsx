@@ -357,7 +357,8 @@ function AdminDashboard({ admin, token, onLogout }) {
         <div className="admin-content">
 
           {/* DEVELOPMENT NOTICE */}
-          <div className="admin-demo-notice">
+          {/* DEVELOPMENT NOTICE */}
+<div className="admin-demo-notice">
   {activePage === "Dashboard"
     ? "Development Preview - Statistics are connected to the API. Shared model integration is pending. Charts and lists below contain sample data."
     : activePage === "Users"
@@ -366,6 +367,10 @@ function AdminDashboard({ admin, token, onLogout }) {
     ? "Salon Management - Connected to the protected Salon API. Shared model and approval workflow integration are pending."
     : activePage === "Bookings"
     ? "Booking Management - Connected to the protected Booking API. Shared booking and payment model integration are pending."
+    : activePage === "Categories"
+    ? "Category Management - Connected to the protected Category API. Shared model integration and editing functionality are pending."
+    : activePage === "Payments"
+    ? "Payment Management - Connected to the protected Payment API. Shared payment model and transaction integration are pending."
     : "Development Preview - Sample data only. Backend integration is pending."}
 </div>
 
@@ -625,11 +630,11 @@ function AdminDashboard({ admin, token, onLogout }) {
 
           /* CATEGORY MANAGEMENT PAGE */
           ) : activePage === "Categories" ? (
-            <AdminCategories />
+            <AdminCategories token={token} onLogout={onLogout} />
 
           /* PAYMENT MANAGEMENT PAGE */
           ) : activePage === "Payments" ? (
-            <AdminPayments />
+            <AdminPayments token={token} onLogout={onLogout} />
 
           /* UPCOMING MANAGEMENT PAGES */
           ) : (
