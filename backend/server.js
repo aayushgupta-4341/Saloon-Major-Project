@@ -1,110 +1,41 @@
-require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const connectDB = require("./config/db");
+const mongoose = require("mongoose");
 
-// ==========================================
-// SHARED CUSTOMER AND SALON ROUTES
-// ==========================================
+// Load environment variables
+require("dotenv").config({ path: __dirname + "/.env" });
 
-const categoryRoutes = require("./routes/categoryRoutes");
-const stylistRoutes = require("./routes/stylistRoutes");
-const salonRoutes = require("./routes/salonRoutes");
-const serviceRoutes = require("./routes/serviceRoutes");
-
-// ==========================================
-// ADMIN ROUTES
-// ==========================================
-
-const adminAuthRoutes = require("./routes/adminAuthRoutes");
-const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
-const adminUsersRoutes = require("./routes/adminUsersRoutes");
-const adminSalonsRoutes = require("./routes/adminSalonsRoutes");
-const adminBookingsRoutes = require("./routes/adminBookingsRoutes");
-const adminCategoriesRoutes = require("./routes/adminCategoriesRoutes");
-const adminPaymentsRoutes = require("./routes/adminPaymentsRoutes");
+// Import Routes
+const bookingRoutes = require("./routes/bookingRoutes");
 
 const app = express();
 
-// ==========================================
-// MIDDLEWARE
-// ==========================================
-
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// ==========================================
-// SHARED API ROUTES
-// ==========================================
-
-app.use("/api/categories", categoryRoutes);
-app.use("/api/stylists", stylistRoutes);
-app.use("/api/salons", salonRoutes);
-app.use("/api/services", serviceRoutes);
-
-// ==========================================
-// ADMIN API ROUTES
-// ==========================================
-
-app.use("/api/admin/auth", adminAuthRoutes);
-app.use("/api/admin/dashboard", adminDashboardRoutes);
-app.use("/api/admin/users", adminUsersRoutes);
-app.use("/api/admin/salons", adminSalonsRoutes);
-app.use("/api/admin/bookings", adminBookingsRoutes);
-app.use("/api/admin/categories", adminCategoriesRoutes);
-app.use("/api/admin/payments", adminPaymentsRoutes);
-
-// ==========================================
-// TEST ROUTES
-// ==========================================
-
-app.get("/test-salon", (req, res) => {
-  res.send("Salon test working");
-});
-
+// Home Route
 app.get("/", (req, res) => {
-  res.send("Salon API is running");
+  res.send("Salon API running");
 });
 
-// ==========================================
-// SERVER CONFIGURATION
-// ==========================================
+// Booking Routes
+app.use("/api/bookings", bookingRoutes);
 
-const PORT = process.env.PORT || 5000;
+// MongoDB Connection
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("MongoDB Connected Successfully");
 
-const startServer = async () => {
-  try {
-    if (!process.env.MONGO_URI) {
-      throw new Error("MONGO_URI is missing in .env");
-    }
-
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is missing in .env");
-    }
-
-    await connectDB();
+    const PORT = process.env.PORT || 5000;
 
     app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-
-      console.log("Category routes registered");
-      console.log("Stylist routes registered");
-      console.log("Salon routes registered");
-      console.log("Service routes registered");
-
-      console.log("Admin authentication routes registered");
-      console.log("Admin dashboard routes registered");
-      console.log("Admin user management routes registered");
-      console.log("Admin salon management routes registered");
-      console.log("Admin booking management routes registered");
-      console.log("Admin category management routes registered");
-      console.log("Admin payment management routes registered");
+      console.log(`Server on ${PORT}`);
     });
-  } catch (error) {
-    console.error("Server startup failed:", error.message);
-    process.exit(1);
-  }
-};
+  })
+  .catch((error) => {
+    console.error("MongoDB Connection Error:", error.message);
+  });
 
-startServer();

@@ -1,34 +1,51 @@
-function Cart({ cart, setCart, onBack }) {
-  const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
+
+function Cart({ cartItems, setCartItems, onProceedBooking }) {
+  const removeItem = (id) => {
+    setCartItems((prevItems) =>
+      prevItems.filter((item) => item.id !== id)
+    );
+  };
+
+  const totalAmount = cartItems.reduce(
+    (total, item) => total + Number(item.price || 0),
+    0
+  );
 
   return (
-    <div className="cart-page">
-      <h1>My Shopping Cart 🛒</h1>
+    <div className="cart-container">
+      <h1>My Cart</h1>
+      <p>Review your selected salon services.</p>
 
-      {cart.length === 0 ? (
-        <div>
+      {cartItems.length === 0 ? (
+        <div className="empty-cart">
           <h3>Your Cart is Empty</h3>
-          <button onClick={onBack}>Continue Shopping</button>
+          <p>Please select some services to continue.</p>
         </div>
       ) : (
         <>
-          {cart.map((item, index) => (
-            <div className="cart-item" key={index}>
+          {cartItems.map((item, index) => (
+            <div
+              key={`${item.id}-${index}`}
+              className="cart-item"
+            >
               <h3>{item.name}</h3>
+              <p>Stylist: {item.stylistName}</p>
               <p>Price: ₹{item.price}</p>
-              <button
-                onClick={() =>
-                  setCart((prev) => prev.filter((_, i) => i !== index))
-                }
-              >
+              <p>Duration: {item.duration} minutes</p>
+
+              <button onClick={() => removeItem(item.id)}>
                 Remove
               </button>
             </div>
           ))}
 
-          <h2>Total: ₹{total}</h2>
-          <button onClick={onBack}>Continue Shopping</button>
-          <button>Proceed to Booking</button>
+          <div className="cart-total">
+            <h2>Total: ₹{totalAmount}</h2>
+
+            <button onClick={onProceedBooking}>
+              Proceed to Booking
+            </button>
+          </div>
         </>
       )}
     </div>

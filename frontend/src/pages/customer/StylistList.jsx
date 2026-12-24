@@ -1,13 +1,5 @@
 
-import { useState, useEffect } from "react";
-
-function StylistList({
-  category,
-  subcategory,
-  salonId,
-  cart = [],
-  setCart,
-}) {
+function StylistList({ category, onAddToCart }) {
   const [search, setSearch] = useState("");
   const [selectedExperience, setSelectedExperience] = useState("All");
   const [sortBy, setSortBy] = useState("rating");
@@ -62,8 +54,44 @@ function StylistList({
       }
     };
 
-    fetchStylists();
-  }, [category, subcategory, salonId]);
+  const stylists = [
+    {
+      id: 1,
+      name: "Rahul Sharma",
+      category: "Men",
+      specialty: "Haircut & Beard Styling",
+      experience: "5 Years",
+      rating: "4.8",
+      phone: "9876543210",
+      location: "Nashik",
+      price: 300,
+      duration: 45,
+    },
+    {
+      id: 2,
+      name: "Priya Patil",
+      category: "Women",
+      specialty: "Hair & Beauty Expert",
+      experience: "6 Years",
+      rating: "4.9",
+      phone: "9876543211",
+      location: "Nashik",
+      price: 600,
+      duration: 60,
+    },
+    {
+      id: 3,
+      name: "Amit Deshmukh",
+      category: "Men",
+      specialty: "Hair Styling",
+      experience: "4 Years",
+      rating: "4.7",
+      phone: "9876543212",
+      location: "Pune",
+      price: 400,
+      duration: 40,
+    },
+  ];
 
   // Fetch services when stylist is selected
   useEffect(() => {
@@ -99,39 +127,18 @@ function StylistList({
 
   // Search and filters
   const filteredStylists = stylists.filter((stylist) => {
-    const stylistName = String(
-      stylist.name || stylist.user?.name || ""
-    );
-
-    const specialization = Array.isArray(stylist.specialization)
-      ? stylist.specialization.join(" ")
-      : String(stylist.specialization || "");
-
-    const serviceNames = (stylist.services || [])
-      .map((service) => service.name || "")
-      .join(" ");
-
-    const searchText = search.toLowerCase();
+    const matchesCategory =
+      category === "All" || stylist.category === category;
 
     const matchesSearch =
-      stylistName.toLowerCase().includes(searchText) ||
-      specialization.toLowerCase().includes(searchText) ||
-      serviceNames.toLowerCase().includes(searchText);
+      stylist.name.toLowerCase().includes(search.toLowerCase()) ||
+      stylist.specialty.toLowerCase().includes(search.toLowerCase());
 
-    const matchesCategory =
-      !category ||
-      category === "All" ||
-      stylist.category === category ||
-      stylist.categories?.some(
-        (item) => item.name?.toLowerCase() === category.toLowerCase()
-      );
+    const matchesLocation =
+      selectedLocation === "All" ||
+      stylist.location === selectedLocation;
 
-    const matchesSubcategory =
-      !subcategory ||
-      subcategory === "All" ||
-      stylist.subcategory === subcategory;
-
-    const experienceYears = Number(stylist.experience) || 0;
+    const experienceYears = parseInt(stylist.experience);
 
     const matchesExperience =
       selectedExperience === "All" ||
@@ -143,57 +150,23 @@ function StylistList({
 
     return (
       matchesCategory &&
-      matchesSubcategory &&
       matchesSearch &&
+      matchesLocation &&
       matchesExperience
     );
   });
 
-  // Sorting
   const sortedStylists = [...filteredStylists].sort((a, b) => {
     if (sortBy === "rating") {
-      const ratingA = Number(a.rating ?? a.ratingAverage) || 0;
-      const ratingB = Number(b.rating ?? b.ratingAverage) || 0;
-
-      return ratingB - ratingA;
+      return parseFloat(b.rating) - parseFloat(a.rating);
     }
 
     if (sortBy === "experience") {
-      return (
-        (Number(b.experience) || 0) -
-        (Number(a.experience) || 0)
-      );
+      return parseInt(b.experience) - parseInt(a.experience);
     }
 
     return 0;
   });
-
-  // Add service to cart
-  const addToCart = (service) => {
-    if (!setCart) return;
-
-    const alreadyAdded = cart.some(
-      (item) => item.serviceId === service._id
-    );
-
-    if (alreadyAdded) {
-      alert("This service is already in your cart!");
-      return;
-    }
-
-    const cartItem = {
-      serviceId: service._id,
-      name: service.name,
-      price: service.price,
-      duration: service.duration,
-      stylistName:
-        selectedStylist.name || selectedStylist.user?.name || "Stylist",
-    };
-
-    setCart((prevCart) => [...prevCart, cartItem]);
-
-    alert(`${service.name} added to cart!`);
-  };
 
   return (
     <section className="stylist-section" id="stylists">
@@ -230,6 +203,17 @@ function StylistList({
           <option value="experience">Most Experienced</option>
         </select>
 
+        <label htmlFor="sortBy">Sort By: </label>
+
+        <select
+          id="sortBy"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+        >
+          <option value="rating">Highest Rated</option>
+          <option value="experience">Most Experienced</option>
+        </select>
+
         <label htmlFor="experience">Experience: </label>
 
         <select
@@ -245,200 +229,33 @@ function StylistList({
       </div>
 
       <div className="stylist-list">
-        {loading ? (
-          <p>Loading stylists...</p>
-        ) : error ? (
-          <p>{error}</p>
-        ) : sortedStylists.length > 0 ? (
-          sortedStylists.map((stylist) => {
-            const name = stylist.name || stylist.user?.name || "Stylist";
-
-            const categories = stylist.categories?.length
-              ? stylist.categories.map((item) => item.name).join(", ")
-              : stylist.category || "";
-
-            const specialization = Array.isArray(stylist.specialization)
-              ? stylist.specialization.join(", ")
-              : stylist.specialization || "";
-
-            const rating = stylist.rating ?? stylist.ratingAverage ?? 0;
-            const reviews = stylist.reviews ?? stylist.ratingCount ?? 0;
-
-            return (
-              <div className="stylist-card" key={stylist._id}>
-                <h3>{name}</h3>
-
-                <p>{stylist.role || stylist.user?.role}</p>
-
-                <p>{categories}</p>
-
-                {stylist.subcategory && (
-                  <p>{stylist.subcategory}</p>
-                )}
-
-                <p>Specialization: {specialization}</p>
-
-                <p>Experience: {stylist.experience} Years</p>
-
-                <p>
-                  ⭐ {rating} ({reviews} reviews)
-                </p>
-
-                <button onClick={() => setSelectedStylist(stylist)}>
-                  View Profile
-                </button>
-              </div>
-            );
-          })
-        ) : (
-          <p>No stylists found for this filter.</p>
-        )}
-      </div>
-
-      {/* Stylist Profile */}
-      {selectedStylist && (
-        <div className="stylist-profile">
-          <h2>
-            {selectedStylist.name ||
-              selectedStylist.user?.name ||
-              "Stylist"}
-          </h2>
-
-          <p>{selectedStylist.role || selectedStylist.user?.role}</p>
-
-          <p>Experience: {selectedStylist.experience} Years</p>
-
-          <p>
-            Categories:{" "}
-            {selectedStylist.categories
-              ?.map((item) => item.name)
-              .join(", ") || selectedStylist.category}
-          </p>
-
-          <p>
-            Specialization:{" "}
-            {Array.isArray(selectedStylist.specialization)
-              ? selectedStylist.specialization.join(", ")
-              : selectedStylist.specialization}
-          </p>
-
-          <p>
-            Rating: ⭐{" "}
-            {selectedStylist.rating ??
-              selectedStylist.ratingAverage ??
-              0}
-          </p>
-
-          <p>
-            Reviews:{" "}
-            {selectedStylist.reviews ??
-              selectedStylist.ratingCount ??
-              0}
-          </p>
-
-          <p>
-            Languages: {selectedStylist.languages?.join(", ")}
-          </p>
-
-          <p>Country: {selectedStylist.country}</p>
-
-          <h3>Professional Gallery</h3>
-
-          <div className="professional-gallery">
-            {selectedStylist.gallery?.length > 0 ? (
-              selectedStylist.gallery.map((photo, index) => (
-                <div key={photo._id || index}>
-                  <img
-                    src={photo.image}
-                    alt={photo.title || "Stylist work"}
-                    onError={(e) => {
-                      e.target.style.display = "none";
-                    }}
-                    loading="lazy"
-                  />
-                  <p>{photo.title}</p>
-                </div>
-              ))
-            ) : selectedStylist.professionalGallery?.length > 0 ? (
-              selectedStylist.professionalGallery.map((photo, index) => (
-                <div key={index}>
-                  <img
-                    src={photo}
-                    alt="Stylist work"
-                    loading="lazy"
-                  />
-                </div>
-              ))
-            ) : (
-              <p>No gallery photos available yet.</p>
-            )}
-          </div>
-
-          <h3>Certifications</h3>
-
-          {selectedStylist.certifications?.length > 0 ? (
-            selectedStylist.certifications.map((item, index) => (
-              <p key={index}>{item}</p>
-            ))
-          ) : (
-            <p>No certifications available.</p>
-          )}
-
-          <h3>Services</h3>
-
-          {servicesLoading ? (
-            <p>Loading services...</p>
-          ) : services.length > 0 ? (
-            <div className="stylist-services">
-              {services.map((service) => (
-                <div className="service-card" key={service._id}>
-                  <h4>{service.name}</h4>
-                  <p>Price: ₹{service.price}</p>
-                  <p>Duration: {service.duration} minutes</p>
-
-                  <button onClick={() => addToCart(service)}>
-                    Add to Cart
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p>No services available for this stylist.</p>
-          )}
-
-          <button onClick={() => setSelectedStylist(null)}>
-            Close Profile
-          </button>
-        </div>
-      )}
-
-      {/* Cart */}
-      <div className="cart-section" id="cart">
-        <h2>My Cart</h2>
-
-        {cart.length > 0 ? (
-          cart.map((item, index) => (
-            <div className="cart-item" key={item.serviceId || index}>
-              <p>
-                {item.name} - ₹{item.price}
-              </p>
-
-              {item.stylistName && (
-                <p>Stylist: {item.stylistName}</p>
-              )}
-
-              {item.duration && (
-                <p>Duration: {item.duration} minutes</p>
-              )}
+        {sortedStylists.length > 0 ? (
+          sortedStylists.map((stylist) => (
+            <div className="stylist-card" key={stylist.id}>
+              <h3>{stylist.name}</h3>
+              <p>{stylist.category}</p>
+              <p>{stylist.specialty}</p>
+              <p>Experience: {stylist.experience}</p>
+              <p>⭐ {stylist.rating}</p>
+              <p>📍 {stylist.location}</p>
+              <p>Price: ₹{stylist.price}</p>
+              <p>Duration: {stylist.duration} minutes</p>
+              <a href={`tel:${stylist.phone}`} className="call-button">
+  Call Stylist
+</a>
 
               <button
                 onClick={() =>
-                  setCart((prevCart) =>
-                    prevCart.filter((_, i) => i !== index)
-                  )
+                  onAddToCart({
+                    id: stylist.id,
+                    name: stylist.specialty,
+                    stylistName: stylist.name,
+                    price: stylist.price,
+                    duration: stylist.duration,
+                  })
                 }
               >
-                Remove
+                Add to Cart
               </button>
             </div>
           ))
