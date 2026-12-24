@@ -1,9 +1,5 @@
 
-import { useState } from "react";
-
-function Cart() {
-  const [cartItems, setCartItems] = useState([]);
-
+function Cart({ cartItems, setCartItems, onProceedBooking }) {
   const removeItem = (id) => {
     setCartItems((prevItems) =>
       prevItems.filter((item) => item.id !== id)
@@ -14,10 +10,6 @@ function Cart() {
     (total, item) => total + Number(item.price || 0),
     0
   );
-
-  const handleBooking = () => {
-    alert("Please connect your booking details to continue.");
-  };
 
   return (
     <div className="cart-container">
@@ -31,10 +23,15 @@ function Cart() {
         </div>
       ) : (
         <>
-          {cartItems.map((item) => (
-            <div key={item.id} className="cart-item">
+          {cartItems.map((item, index) => (
+            <div
+              key={`${item.id}-${index}`}
+              className="cart-item"
+            >
               <h3>{item.name}</h3>
+              <p>Stylist: {item.stylistName}</p>
               <p>Price: ₹{item.price}</p>
+              <p>Duration: {item.duration} minutes</p>
 
               <button onClick={() => removeItem(item.id)}>
                 Remove
@@ -45,7 +42,7 @@ function Cart() {
           <div className="cart-total">
             <h2>Total: ₹{totalAmount}</h2>
 
-            <button onClick={handleBooking}>
+            <button onClick={onProceedBooking}>
               Proceed to Booking
             </button>
           </div>

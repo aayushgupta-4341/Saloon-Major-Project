@@ -1,16 +1,22 @@
+
 const mongoose = require("mongoose");
 
 const bookingSchema = new mongoose.Schema(
   {
-    customerId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Customer",
+    customerName: {
+      type: String,
       required: true,
+      trim: true,
     },
 
-    stylistId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Stylist",
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    stylistName: {
+      type: String,
       required: true,
     },
 
