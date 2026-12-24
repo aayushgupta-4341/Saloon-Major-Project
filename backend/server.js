@@ -1,10 +1,24 @@
-const express = require("express");
-const cors = require("cors");
-const mongoose = require("mongoose");
-
 require("dotenv").config();
 
-// Import Admin routes
+require("dns").setServers(["8.8.8.8", "1.1.1.1"]);
+
+const express = require("express");
+const cors = require("cors");
+const connectDB = require("./config/db");
+
+// ==========================================
+// SHARED CUSTOMER AND SALON ROUTES
+// ==========================================
+
+const categoryRoutes = require("./routes/categoryRoutes");
+const stylistRoutes = require("./routes/stylistRoutes");
+const salonRoutes = require("./routes/salonRoutes");
+const serviceRoutes = require("./routes/serviceRoutes");
+
+// ==========================================
+// ADMIN ROUTES
+// ==========================================
+
 const adminAuthRoutes = require("./routes/adminAuthRoutes");
 const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
 const adminUsersRoutes = require("./routes/adminUsersRoutes");
@@ -15,16 +29,26 @@ const adminPaymentsRoutes = require("./routes/adminPaymentsRoutes");
 
 const app = express();
 
-// Middleware
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+
 app.use(cors());
 app.use(express.json());
 
-// Test route
-app.get("/", (req, res) => {
-  res.send("Salon API running");
-});
+// ==========================================
+// SHARED API ROUTES
+// ==========================================
 
-// Admin API routes
+app.use("/api/categories", categoryRoutes);
+app.use("/api/stylists", stylistRoutes);
+app.use("/api/salons", salonRoutes);
+app.use("/api/services", serviceRoutes);
+
+// ==========================================
+// ADMIN API ROUTES
+// ==========================================
+
 app.use("/api/admin/auth", adminAuthRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 app.use("/api/admin/users", adminUsersRoutes);
@@ -33,10 +57,24 @@ app.use("/api/admin/bookings", adminBookingsRoutes);
 app.use("/api/admin/categories", adminCategoriesRoutes);
 app.use("/api/admin/payments", adminPaymentsRoutes);
 
-// Server port
+// ==========================================
+// TEST ROUTES
+// ==========================================
+
+app.get("/test-salon", (req, res) => {
+  res.send("Salon test working");
+});
+
+app.get("/", (req, res) => {
+  res.send("Salon API is running");
+});
+
+// ==========================================
+// SERVER CONFIGURATION
+// ==========================================
+
 const PORT = process.env.PORT || 5000;
 
-// Connect MongoDB and start server
 const startServer = async () => {
   try {
     if (!process.env.MONGO_URI) {
@@ -47,12 +85,17 @@ const startServer = async () => {
       throw new Error("JWT_SECRET is missing in .env");
     }
 
-    await mongoose.connect(process.env.MONGO_URI);
-
-    console.log("MongoDB connected successfully!");
+    // Use the team's shared database connection
+    await connectDB();
 
     app.listen(PORT, () => {
-      console.log(`Server on ${PORT}`);
+      console.log(`Server running on port ${PORT}`);
+
+      console.log("Category routes registered");
+      console.log("Stylist routes registered");
+      console.log("Salon routes registered");
+      console.log("Service routes registered");
+
       console.log("Admin authentication routes registered");
       console.log("Admin dashboard routes registered");
       console.log("Admin user management routes registered");
