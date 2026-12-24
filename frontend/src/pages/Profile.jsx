@@ -3,12 +3,18 @@ import "../styles/Profile.css";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api/profile`;
 
-function Profile({ token, onEdit, onLogout, onBack }) {
+function Profile({
+  token,
+  onProfileLoaded,
+  onEdit,
+  onLogout,
+  onBack,
+}) {
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch customer profile
+  // Fetch authenticated customer profile
   useEffect(() => {
     const controller = new AbortController();
 
@@ -28,10 +34,21 @@ function Profile({ token, onEdit, onLogout, onBack }) {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message);
+          throw new Error(
+            data.message || "Unable to fetch profile"
+          );
         }
 
-        setCustomer(data.customer);
+        if (!data.customer) {
+          throw new Error("Customer details not found");
+        }
+
+        if (!controller.signal.aborted) {
+          setCustomer(data.customer);
+
+          // Share customer details with App.jsx
+          onProfileLoaded?.(data.customer);
+        }
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(err.message);
@@ -46,21 +63,21 @@ function Profile({ token, onEdit, onLogout, onBack }) {
     fetchProfile();
 
     return () => controller.abort();
-  }, [token]);
+  }, [token, onProfileLoaded]);
 
   return (
     <div className="salon-profile-container">
       <div className="salon-profile-card">
-
         <button
-  type="button"
-  className="salon-text-button"
-  onClick={onBack}
->
-  ← Back to Home
-</button>
+          type="button"
+          className="salon-text-button"
+          onClick={onBack}
+          disabled={loading}
+        >
+          ← Back to Home
+        </button>
 
-<h1>My Profile</h1>
+        <h1>My Profile</h1>
 
         <p className="salon-profile-subtitle">
           View and manage your personal details
@@ -91,7 +108,6 @@ function Profile({ token, onEdit, onLogout, onBack }) {
             </p>
 
             <div className="salon-profile-details">
-
               <div className="salon-profile-field">
                 <label>Full Name</label>
                 <p>{customer.name}</p>
@@ -127,7 +143,6 @@ function Profile({ token, onEdit, onLogout, onBack }) {
                     : "Not verified"}
                 </p>
               </div>
-
             </div>
 
             <button
@@ -145,7 +160,6 @@ function Profile({ token, onEdit, onLogout, onBack }) {
         >
           Logout
         </button>
-
       </div>
     </div>
   );
