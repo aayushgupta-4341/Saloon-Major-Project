@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Categories from "./categories.jsx";
 import StylistList from "./StylistList.jsx";
 import Subcategories from "./Subcategories.jsx";
@@ -10,6 +10,26 @@ function Home() {
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
+
+  // Category select hone ke baad Subcategories par scroll
+  useEffect(() => {
+    if (selectedCategory && !showCart) {
+      document.getElementById("subcategories")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedCategory, showCart]);
+
+  // Subcategory select hone ke baad Stylist Listing par scroll
+  useEffect(() => {
+    if (selectedSubcategory && !showCart) {
+      document.getElementById("stylists")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedSubcategory, showCart]);
 
   const handleCategorySelect = (category) => {
     setSelectedCategory(category);
@@ -81,18 +101,23 @@ function Home() {
           </div>
 
           {selectedCategory && (
-            <Subcategories
-              category={selectedCategory}
-              onSelectSubcategory={setSelectedSubcategory}
-            />
+            <div id="subcategories">
+              <Subcategories
+                category={selectedCategory}
+                onSelectSubcategory={setSelectedSubcategory}
+              />
+            </div>
           )}
+
           {selectedCategory && selectedSubcategory && (
-            <StylistList
-              category={selectedCategory}
-              subcategory={selectedSubcategory}
-              cart={cart}
-              setCart={setCart}
-            />
+            <div id="stylists">
+              <StylistList
+                category={selectedCategory}
+                subcategory={selectedSubcategory}
+                cart={cart}
+                setCart={setCart}
+              />
+            </div>
           )}
 
           <SalonList cart={cart} setCart={setCart} />
