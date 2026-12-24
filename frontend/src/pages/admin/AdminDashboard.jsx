@@ -357,22 +357,21 @@ function AdminDashboard({ admin, token, onLogout }) {
         <div className="admin-content">
 
           {/* DEVELOPMENT NOTICE */}
-          {/* DEVELOPMENT NOTICE */}
-<div className="admin-demo-notice">
-  {activePage === "Dashboard"
-    ? "Development Preview - Statistics are connected to the API. Shared model integration is pending. Charts and lists below contain sample data."
-    : activePage === "Users"
-    ? "User Management - Connected to the protected Users API. Shared model integration is pending."
-    : activePage === "Salons"
-    ? "Salon Management - Connected to the protected Salon API. Shared model and approval workflow integration are pending."
-    : activePage === "Bookings"
-    ? "Booking Management - Connected to the protected Booking API. Shared booking and payment model integration are pending."
-    : activePage === "Categories"
-    ? "Category Management - Connected to the protected Category API. Shared model integration and editing functionality are pending."
-    : activePage === "Payments"
-    ? "Payment Management - Connected to the protected Payment API. Shared payment model and transaction integration are pending."
-    : "Development Preview - Sample data only. Backend integration is pending."}
-</div>
+          <div className="admin-demo-notice">
+            {activePage === "Dashboard"
+              ? "Admin Dashboard - Statistics are fetched through the API. Customer, booking and approval integration is pending. Charts and lists below contain sample data."
+              : activePage === "Users"
+              ? "User Management - Supports stylist records. Customer integration is pending."
+              : activePage === "Salons"
+              ? "Salon Management - Supports registered salon records. Salon status, type and approval integration are pending."
+              : activePage === "Bookings"
+              ? "Booking Management - Protected Booking API is configured. Shared booking model and workflow integration are pending."
+              : activePage === "Categories"
+              ? "Category Management - Supports category and subcategory records. Adding, editing and deleting categories are pending."
+              : activePage === "Payments"
+              ? "Payment Management - Protected Payment API is configured. Shared payment model and transaction integration are pending."
+              : "Admin Management Portal"}
+          </div>
 
           {/* DASHBOARD PAGE */}
           {activePage === "Dashboard" ? (

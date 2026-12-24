@@ -5,6 +5,42 @@ const mongoose = require("mongoose");
 const escapeRegex = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Format both string and structured addresses
+const formatSalonAddress = (address) => {
+  if (typeof address === "string") {
+    return {
+      line1: null,
+      area: address,
+      city: null,
+      state: null,
+      pincode: null,
+    };
+  }
+
+  return {
+    line1: address?.line1 || null,
+    area: address?.area || null,
+    city: address?.city || null,
+    state: address?.state || null,
+    pincode: address?.pincode || null,
+  };
+};
+
+// Format both numeric and structured ratings
+const formatSalonRating = (rating) => {
+  if (typeof rating === "number") {
+    return {
+      average: rating,
+      count: null,
+    };
+  }
+
+  return {
+    average: rating?.avg ?? rating?.average ?? null,
+    count: rating?.count ?? null,
+  };
+};
+
 // Fetch salons for Admin Management
 const getSalons = async (req, res) => {
   try {
@@ -49,10 +85,12 @@ const getSalons = async (req, res) => {
     if (
       typeof page !== "string" ||
       typeof limit !== "string" ||
+      !/^\d+$/.test(page) ||
+      !/^\d+$/.test(limit) ||
       !Number.isSafeInteger(currentPage) ||
       currentPage < 1 ||
       currentPage > 10000 ||
-      !Number.isInteger(pageLimit) ||
+      !Number.isSafeInteger(pageLimit) ||
       pageLimit < 1 ||
       pageLimit > 100
     ) {
@@ -61,16 +99,17 @@ const getSalons = async (req, res) => {
       });
     }
 
-    // Use the shared Salon model when integrated
     const Salon = mongoose.models.Salon;
 
-    // Handle pending model integration
+    // Handle pending shared model integration
     if (!Salon) {
       return res.status(200).json({
         message: "Shared salon model integration pending",
 
         availability: {
           salons: false,
+          status: false,
+          type: false,
         },
 
         integrationPending: true,
@@ -95,7 +134,37 @@ const getSalons = async (req, res) => {
       });
     }
 
-    // Build search and filter conditions
+    // Detect fields supported by the shared schema
+    const supportsStatus = Boolean(
+      Salon.schema.path("status")
+    );
+
+    const supportsType = Boolean(
+      Salon.schema.path("type")
+    );
+
+    const availability = {
+      salons: true,
+      status: supportsStatus,
+      type: supportsType,
+    };
+
+    // Do not silently apply unsupported filters
+    if (status !== "all" && !supportsStatus) {
+      return res.status(400).json({
+        message:
+          "Salon status filtering is unavailable until status integration is completed.",
+      });
+    }
+
+    if (type !== "all" && !supportsType) {
+      return res.status(400).json({
+        message:
+          "Salon type filtering is unavailable until type integration is completed.",
+      });
+    }
+
+    // Build search conditions
     const filter = {};
     const searchText = search.trim();
 
@@ -108,19 +177,42 @@ const getSalons = async (req, res) => {
       filter.$or = [
         { name: searchRegex },
         { phone: searchRegex },
-        { "address.area": searchRegex },
-        { "address.city": searchRegex },
-        { "address.state": searchRegex },
-        { "address.pincode": searchRegex },
       ];
+
+      // Support the current string address
+      if (Salon.schema.path("address")?.instance === "String") {
+        filter.$or.push({
+          address: searchRegex,
+        });
+      } else {
+        // Support structured addresses if added later
+        [
+          "address.line1",
+          "address.area",
+          "address.city",
+          "address.state",
+          "address.pincode",
+        ].forEach((field) => {
+          if (Salon.schema.path(field)) {
+            filter.$or.push({
+              [field]: searchRegex,
+            });
+          }
+        });
+      }
+
+      if (Salon.schema.path("description")) {
+        filter.$or.push({
+          description: searchRegex,
+        });
+      }
     }
 
-    // Apply status filter
+    // Apply supported filters
     if (status !== "all") {
       filter.status = status;
     }
 
-    // Apply salon type filter
     if (type !== "all") {
       filter.type = type;
     }
@@ -137,7 +229,7 @@ const getSalons = async (req, res) => {
     ] = await Promise.all([
       Salon.find(filter)
         .select(
-          "_id name type about phone address openingTime closingTime rating status createdAt"
+          "_id name type about description phone address openingTime closingTime rating status image createdAt"
         )
         .sort({
           createdAt: -1,
@@ -149,18 +241,18 @@ const getSalons = async (req, res) => {
 
       Salon.countDocuments(),
 
-      Salon.countDocuments({
-        status: "AA",
-      }),
+      supportsStatus
+        ? Salon.countDocuments({ status: "AA" })
+        : Promise.resolve(null),
 
-      Salon.countDocuments({
-        status: "IA",
-      }),
+      supportsStatus
+        ? Salon.countDocuments({ status: "IA" })
+        : Promise.resolve(null),
 
       Salon.countDocuments(filter),
     ]);
 
-    // Format salon records
+    // Format records for the existing Admin frontend
     const formattedSalons = salons.map((salon) => ({
       id: salon._id.toString(),
 
@@ -168,26 +260,22 @@ const getSalons = async (req, res) => {
 
       type: salon.type || null,
 
-      about: salon.about || null,
+      about:
+        salon.about ||
+        salon.description ||
+        null,
 
       phone: salon.phone || null,
 
-      address: {
-        line1: salon.address?.line1 || null,
-        area: salon.address?.area || null,
-        city: salon.address?.city || null,
-        state: salon.address?.state || null,
-        pincode: salon.address?.pincode || null,
-      },
+      address: formatSalonAddress(salon.address),
 
       openingTime: salon.openingTime || null,
 
       closingTime: salon.closingTime || null,
 
-      rating: {
-        average: salon.rating?.avg ?? null,
-        count: salon.rating?.count ?? null,
-      },
+      rating: formatSalonRating(salon.rating),
+
+      image: salon.image || null,
 
       status: salon.status || null,
 
@@ -205,15 +293,14 @@ const getSalons = async (req, res) => {
       createdAt: salon.createdAt || null,
     }));
 
-    // Return successful response
     return res.status(200).json({
       message: "Salons fetched successfully",
 
-      availability: {
-        salons: true,
-      },
+      availability,
 
-      integrationPending: false,
+      integrationPending:
+        !supportsStatus || !supportsType,
+
       resultsComplete: true,
 
       stats: {

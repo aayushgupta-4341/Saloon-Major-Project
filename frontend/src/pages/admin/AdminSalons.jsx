@@ -48,16 +48,26 @@ const formatDate = (date) => {
 const formatLocation = (address) => {
   if (!address) return "Not available";
 
+  if (typeof address === "string") {
+    return address || "Not available";
+  }
+
   return (
     [address.area, address.city, address.state]
       .filter(Boolean)
-      .join(", ") || "Not available"
+      .join(", ") ||
+    address.line1 ||
+    "Not available"
   );
 };
 
 // Format complete address
 const formatAddress = (address) => {
   if (!address) return "Not available";
+
+  if (typeof address === "string") {
+    return address || "Not available";
+  }
 
   return (
     [
@@ -159,12 +169,15 @@ function AdminSalons({ token, onLogout }) {
         setSalons(data.salons);
         setStats(data.stats);
         setAvailability(data.availability);
+
         setIntegrationPending(
           Boolean(data.integrationPending)
         );
+
         setResultsComplete(
           Boolean(data.resultsComplete)
         );
+
         setPagination(data.pagination);
         setUpdatedAt(data.updatedAt);
       } catch (err) {
@@ -231,7 +244,9 @@ function AdminSalons({ token, onLogout }) {
       value: stats?.activeSalons,
       icon: "\u2713",
       color: "green",
-      description: "Currently active salons",
+      description: availability?.status
+        ? "Currently active salons"
+        : "Status integration pending",
     },
     {
       title: "Pending Approvals",
@@ -245,7 +260,9 @@ function AdminSalons({ token, onLogout }) {
       value: stats?.inactiveSalons,
       icon: "\u26A0",
       color: "purple",
-      description: "Currently inactive salons",
+      description: availability?.status
+        ? "Currently inactive salons"
+        : "Status integration pending",
     },
   ];
 
@@ -280,7 +297,7 @@ function AdminSalons({ token, onLogout }) {
           <h1>Salon Management</h1>
           <p>
             Monitor registered salons and their
-            current operational status.
+            available operational information.
           </p>
         </div>
       </section>
@@ -298,7 +315,7 @@ function AdminSalons({ token, onLogout }) {
               {loading
                 ? "Fetching salon information..."
                 : error
-                ? "Unable to connect to Salon API"
+                ? "Unable to load salon information"
                 : "Connected to protected Salon API"}
             </p>
 
@@ -334,13 +351,15 @@ function AdminSalons({ token, onLogout }) {
         {!loading && !error && integrationPending && (
           <div className="admin-demo-notice">
             <strong>
-              Shared Salon Model Integration Pending
+              {availability?.salons
+                ? "Partial Salon Integration"
+                : "Shared Salon Model Integration Pending"}
             </strong>
 
             <p style={{ marginTop: "6px" }}>
-              The Salon API is connected successfully.
-              Actual salon records will appear after the
-              shared Salon model is integrated.
+              {availability?.salons
+                ? "Salon records are connected. Filters for unavailable fields will be enabled after integration."
+                : "Actual salon records will appear after the shared Salon model is integrated."}
             </p>
 
             <p style={{ marginTop: "6px" }}>
@@ -349,6 +368,20 @@ function AdminSalons({ token, onLogout }) {
                 ? "Available"
                 : "Not integrated"}
             </p>
+
+            {availability?.salons && (
+              <p style={{ marginTop: "6px" }}>
+                Status filter:{" "}
+                {availability?.status
+                  ? "Available"
+                  : "Pending"}
+                {" | "}
+                Type filter:{" "}
+                {availability?.type
+                  ? "Available"
+                  : "Pending"}
+              </p>
+            )}
           </div>
         )}
 
@@ -428,6 +461,7 @@ function AdminSalons({ token, onLogout }) {
 
             <select
               id="admin-salon-status"
+              disabled={loading || !availability?.status}
               value={statusFilter}
               onChange={(event) => {
                 setStatusFilter(event.target.value);
@@ -447,6 +481,7 @@ function AdminSalons({ token, onLogout }) {
 
             <select
               id="admin-salon-type"
+              disabled={loading || !availability?.type}
               value={typeFilter}
               onChange={(event) => {
                 setTypeFilter(event.target.value);
@@ -506,7 +541,7 @@ function AdminSalons({ token, onLogout }) {
                     Please try refreshing.
                   </td>
                 </tr>
-              ) : integrationPending ? (
+              ) : !availability?.salons ? (
                 <tr>
                   <td
                     colSpan={8}

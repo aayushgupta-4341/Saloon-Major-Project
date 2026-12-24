@@ -10,6 +10,20 @@ const getModelCount = async (modelName, filter = {}) => {
     return {
       count: null,
       available: false,
+      reason: `${modelName} model integration pending`,
+    };
+  }
+
+  // Check whether the required filter fields exist
+  const unsupportedFields = Object.keys(filter).filter(
+    (field) => !Model.schema.path(field)
+  );
+
+  if (unsupportedFields.length > 0) {
+    return {
+      count: null,
+      available: false,
+      reason: `${modelName} ${unsupportedFields.join(", ")} integration pending`,
     };
   }
 
@@ -32,6 +46,7 @@ const getDashboardStats = async (req, res) => {
       services,
       activeSalons,
       inactiveSalons,
+      bookings,
     ] = await Promise.all([
       getModelCount("Customer"),
       getModelCount("Stylist"),
@@ -40,10 +55,11 @@ const getDashboardStats = async (req, res) => {
       getModelCount("Service"),
       getModelCount("Salon", { status: "AA" }),
       getModelCount("Salon", { status: "IA" }),
+      getModelCount("Booking"),
     ]);
 
-    // Count customers and stylists only when both models
-    // are available
+    // Count customers and stylists only when
+    // both shared models are available
     const usersAvailable =
       customers.available && stylists.available;
 
@@ -51,7 +67,12 @@ const getDashboardStats = async (req, res) => {
       count: usersAvailable
         ? customers.count + stylists.count
         : null,
+
       available: usersAvailable,
+
+      ...(!usersAvailable && {
+        reason: "Shared user model integration pending",
+      }),
     };
 
     return res.status(200).json({
@@ -66,12 +87,7 @@ const getDashboardStats = async (req, res) => {
         totalServices: services,
         activeSalons,
         inactiveSalons,
-
-        totalBookings: {
-          count: null,
-          available: false,
-          reason: "Final Booking model integration pending",
-        },
+        totalBookings: bookings,
 
         pendingApprovals: {
           count: null,
@@ -83,7 +99,10 @@ const getDashboardStats = async (req, res) => {
       updatedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("Admin dashboard error:", error.message);
+    console.error(
+      "Admin dashboard error:",
+      error.message
+    );
 
     return res.status(500).json({
       message: "Failed to fetch dashboard statistics",
