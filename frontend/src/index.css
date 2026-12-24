@@ -4,30 +4,39 @@
 
 :root {
   font-family: Arial, Helvetica, sans-serif;
-  color: #493727;
-  background: #f8f3ed;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
   color-scheme: light;
 }
 
 /* GLOBAL RESET */
 
 * {
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
-html,
+/* PAGE STYLING */
+
+html {
+  width: 100%;
+  min-height: 100%;
+  color-scheme: light;
+  background: #ffffff;
+}
+
 body {
   margin: 0;
   padding: 0;
   width: 100%;
-  min-height: 100%;
-  background: #f8f3ed;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #252525;
 }
 
 /* FULL SCREEN APPLICATION */
@@ -40,15 +49,6 @@ body {
   margin: 0;
   padding: 0;
   border: none;
-}
-
-/* TYPOGRAPHY */
-
-h1,
-h2,
-h3,
-p {
-  margin: 0;
 }
 
 /* FORM ELEMENTS */
@@ -66,4 +66,25 @@ button {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+/* LINKS */
+
+a {
+  text-decoration: none;
+}
+
+/* IMAGES */
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* CUSTOMER AUTHENTICATION AND PROFILE */
+
+.salon-auth-container,
+.salon-profile-container {
+  color: #493727;
+  background: #f8f3ed;
 }

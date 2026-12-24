@@ -3,7 +3,7 @@ import "../styles/Auth.css";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api/auth`;
 
-function OTPLogin({ onSignup, onLogin }) {
+function OTPLogin({ onSignup, onLogin, onBack }) {
   const [mobileNumber, setMobileNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [demoOTP, setDemoOTP] = useState("");
@@ -137,7 +137,16 @@ function OTPLogin({ onSignup, onLogin }) {
     <div className="salon-auth-container">
       <div className="salon-auth-card">
 
-        <h1>Welcome</h1>
+        <button
+  type="button"
+  className="salon-text-button"
+  onClick={onBack}
+  disabled={loading}
+>
+  ← Back to Home
+</button>
+
+<h1>Welcome</h1>
 
         <p className="salon-auth-subtitle">
           Login or create your account

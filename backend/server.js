@@ -1,39 +1,63 @@
+require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const mongoose = require("mongoose");
-require("dotenv").config();
+const connectDB = require("./config/db");
 
+// Customer authentication and profile routes
 const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 
+// Team module routes
+const categoryRoutes = require("./routes/categoryRoutes");
+const stylistRoutes = require("./routes/stylistRoutes");
+const salonRoutes = require("./routes/salonRoutes");
+const serviceRoutes = require("./routes/serviceRoutes");
+
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Authentication routes
+// Authentication API
 app.use("/api/auth", authRoutes);
-app.use("/api/profile", profileRoutes);
-console.log("AUTH ROUTES REGISTERED");
 
-// Test API
-app.get("/", (req, res) => {
-  res.send("Salon API running");
+// Customer Profile API
+app.use("/api/profile", profileRoutes);
+
+// Category API
+app.use("/api/categories", categoryRoutes);
+
+// Stylist API
+app.use("/api/stylists", stylistRoutes);
+
+// Salon API
+app.use("/api/salons", salonRoutes);
+
+// Service API
+app.use("/api/services", serviceRoutes);
+
+// Test routes
+app.get("/test-salon", (req, res) => {
+  res.send("Salon test working");
 });
 
-// MongoDB connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("MongoDB connected successfully!");
+app.get("/", (req, res) => {
+  res.send("Salon API is running");
+});
 
-    const PORT = process.env.PORT || 5000;
+// Server configuration
+const PORT = process.env.PORT || 5000;
 
-    app.listen(PORT, () => {
-      console.log(`Server on ${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.error("MongoDB connection failed:", error.message);
+// Connect MongoDB and start server
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log("AUTH AND PROFILE ROUTES REGISTERED");
   });
+};
+
+startServer();

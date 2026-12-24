@@ -1,16 +1,32 @@
 import { useState } from "react";
 
+import Home from "./pages/customer/Home";
 import OTPLogin from "./pages/OTPLogin";
 import Signup from "./pages/Signup";
 import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
 
+import "./App.css";
+import "./index.css";
+
 function App() {
-  const [page, setPage] = useState("login");
+  const [page, setPage] = useState("home");
   const [mobileNumber, setMobileNumber] = useState("");
   const [signupToken, setSignupToken] = useState("");
   const [token, setToken] = useState("");
   const [customer, setCustomer] = useState(null);
+
+  // Open login or profile from homepage
+  const handleOpenAccount = () => {
+    setPage(token ? "profile" : "login");
+  };
+
+  // Return to homepage
+  const handleHome = () => {
+    setMobileNumber("");
+    setSignupToken("");
+    setPage("home");
+  };
 
   // New customer after OTP verification
   const handleSignup = (
@@ -55,69 +71,79 @@ function App() {
     setPage("profile");
   };
 
-  // Logout or return to login
+  // Logout
   const handleLogout = () => {
     setToken("");
     setSignupToken("");
     setCustomer(null);
     setMobileNumber("");
+    setPage("home");
+  };
+
+  // Return from signup to login
+  const handleBackToLogin = () => {
+    setMobileNumber("");
+    setSignupToken("");
     setPage("login");
   };
 
-  // Login page
-  if (page === "login") {
-    return (
-      <OTPLogin
-        onSignup={handleSignup}
-        onLogin={handleLogin}
-      />
-    );
-  }
-
-  // Signup page
-  if (
-    page === "signup" &&
-    mobileNumber &&
-    signupToken
-  ) {
-    return (
-      <Signup
-        mobileNumber={mobileNumber}
-        signupToken={signupToken}
-        onLogin={handleLogin}
-        onBack={handleLogout}
-      />
-    );
-  }
-
-  // Profile page
-  if (page === "profile" && token) {
-    return (
-      <Profile
-        token={token}
-        onEdit={handleEdit}
-        onLogout={handleLogout}
-      />
-    );
-  }
-
-  // Edit profile page
-  if (page === "editProfile" && token && customer) {
-    return (
-      <EditProfile
-        customer={customer}
-        token={token}
-        onSave={handleSave}
-        onBack={() => setPage("profile")}
-      />
-    );
-  }
-
   return (
-    <OTPLogin
-      onSignup={handleSignup}
-      onLogin={handleLogin}
-    />
+    <>
+      {/* Keep homepage mounted to preserve cart state */}
+      <div
+        style={{
+          display: page === "home" ? "block" : "none",
+        }}
+      >
+        <Home
+          isAuthenticated={Boolean(token)}
+          onAccountClick={handleOpenAccount}
+        />
+      </div>
+
+      {/* OTP Login */}
+      {page === "login" && (
+        <OTPLogin
+          onSignup={handleSignup}
+          onLogin={handleLogin}
+          onBack={handleHome}
+        />
+      )}
+
+      {/* Customer Signup */}
+      {page === "signup" &&
+        mobileNumber &&
+        signupToken && (
+          <Signup
+            mobileNumber={mobileNumber}
+            signupToken={signupToken}
+            onLogin={handleLogin}
+            onBack={handleBackToLogin}
+          />
+        )}
+
+      {/* Customer Profile */}
+      {page === "profile" && token && (
+        <Profile
+          token={token}
+          onEdit={handleEdit}
+          onLogout={handleLogout}
+          onBack={handleHome}
+        />
+      )}
+
+      {/* Edit Customer Profile */}
+      {page === "editProfile" &&
+        token &&
+        customer && (
+          <EditProfile
+            customer={customer}
+            token={token}
+            onSave={handleSave}
+            onBack={() => setPage("profile")}
+          />
+        )}
+    </>
   );
 }
 

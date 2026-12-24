@@ -3,7 +3,7 @@ import "../styles/Profile.css";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api/profile`;
 
-function Profile({ token, onEdit, onLogout }) {
+function Profile({ token, onEdit, onLogout, onBack }) {
   const [customer, setCustomer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,7 +52,15 @@ function Profile({ token, onEdit, onLogout }) {
     <div className="salon-profile-container">
       <div className="salon-profile-card">
 
-        <h1>My Profile</h1>
+        <button
+  type="button"
+  className="salon-text-button"
+  onClick={onBack}
+>
+  ← Back to Home
+</button>
+
+<h1>My Profile</h1>
 
         <p className="salon-profile-subtitle">
           View and manage your personal details
