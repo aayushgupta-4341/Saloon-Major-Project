@@ -1,25 +1,37 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function Categories({ onSelectCategory }) {
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const categories = [
-    {
-      name: "Men",
+  const categoryDetails = {
+    Men: {
       icon: "👨",
       description: "Haircuts, Beard & Grooming",
     },
-    {
-      name: "Women",
+    Women: {
       icon: "👩",
       description: "Hair, Skin & Beauty",
     },
-    {
-      name: "Children",
+    Children: {
       icon: "🧒",
       description: "Kids Haircuts & Styling",
     },
-  ];
+  };
+
+  useEffect(() => {
+    fetch("http://localhost:5000/api/categories")
+      .then((response) => response.json())
+      .then((result) => {
+        if (result.success) {
+          setCategories(result.data);
+        }
+      })
+      .catch((error) => {
+        console.log("Error fetching categories:", error);
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="categories-section">
@@ -29,22 +41,27 @@ function Categories({ onSelectCategory }) {
         Find the right grooming and beauty services for you.
       </p>
 
-      <div className="category-list">
-        {categories.map((category) => (
-          <div className="category-card" key={category.name}>
-            <div className="category-icon">{category.icon}</div>
-            <h3>{category.name}</h3>
-            <p>{category.description}</p>
+      {loading ? (
+        <p>Loading categories...</p>
+      ) : (
+        <div className="category-list">
+          {categories.map((category) => (
+            <div className="category-card" key={category._id}>
+              <div className="category-icon">
+                {categoryDetails[category.name]?.icon}
+              </div>
 
-            <button onClick={() => onSelectCategory(category.name)}>
-              Explore →
-            </button>
-          </div>
-        ))}
-      </div>
+              <h3>{category.name}</h3>
 
+              <p>{categoryDetails[category.name]?.description}</p>
 
-      
+              <button onClick={() => onSelectCategory(category.name)}>
+                Explore →
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

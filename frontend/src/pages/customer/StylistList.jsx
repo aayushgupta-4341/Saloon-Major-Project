@@ -1,10 +1,58 @@
-import { useState } from "react";
 
 function StylistList({ category, onAddToCart }) {
   const [search, setSearch] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("All");
   const [selectedExperience, setSelectedExperience] = useState("All");
   const [sortBy, setSortBy] = useState("rating");
+  const [stylists, setStylists] = useState([]);
+  const [selectedStylist, setSelectedStylist] = useState(null);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [servicesLoading, setServicesLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Fetch stylists
+  useEffect(() => {
+    const fetchStylists = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const params = new URLSearchParams();
+
+        if (category && category !== "All") {
+          params.append("category", category);
+        }
+
+        if (subcategory && subcategory !== "All") {
+          params.append("subcategory", subcategory);
+        }
+
+        if (salonId) {
+          params.append("salonId", salonId);
+        }
+
+        const response = await fetch(
+          `http://localhost:5000/api/stylists?${params.toString()}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch stylists");
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          setStylists(result.data || []);
+        } else {
+          setError("Unable to fetch stylists.");
+        }
+      } catch (error) {
+        console.error("Error fetching stylists:", error);
+        setError("Unable to connect to server.");
+      } finally {
+        setLoading(false);
+      }
+    };
 
   const stylists = [
     {
@@ -45,6 +93,39 @@ function StylistList({ category, onAddToCart }) {
     },
   ];
 
+  // Fetch services when stylist is selected
+  useEffect(() => {
+    if (!selectedStylist?._id) {
+      setServices([]);
+      return;
+    }
+
+    const fetchServices = async () => {
+      try {
+        setServicesLoading(true);
+
+        const response = await fetch(
+          `http://localhost:5000/api/services?stylistId=${selectedStylist._id}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch services");
+        }
+
+        const result = await response.json();
+        setServices(result.data || []);
+      } catch (error) {
+        console.error("Error fetching services:", error);
+        setServices([]);
+      } finally {
+        setServicesLoading(false);
+      }
+    };
+
+    fetchServices();
+  }, [selectedStylist]);
+
+  // Search and filters
   const filteredStylists = stylists.filter((stylist) => {
     const matchesCategory =
       category === "All" || stylist.category === category;
@@ -90,7 +171,15 @@ function StylistList({ category, onAddToCart }) {
   return (
     <section className="stylist-section" id="stylists">
       <p className="section-label">OUR PROFESSIONALS</p>
-      <h2>{category} Stylists</h2>
+
+      <h2>
+        {category && category !== "All" ? category : "Available"}{" "}
+        {subcategory && subcategory !== "All"
+          ? subcategory
+          : ""}{" "}
+        Stylists
+      </h2>
+
       <p>Choose from our experienced beauty professionals.</p>
 
       <div className="search-box">
@@ -103,16 +192,15 @@ function StylistList({ category, onAddToCart }) {
       </div>
 
       <div className="filter-box">
-        <label htmlFor="location">Filter by Location: </label>
+        <label htmlFor="sortBy">Sort By: </label>
 
         <select
-          id="location"
-          value={selectedLocation}
-          onChange={(e) => setSelectedLocation(e.target.value)}
+          id="sortBy"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
         >
-          <option value="All">All Locations</option>
-          <option value="Nashik">Nashik</option>
-          <option value="Pune">Pune</option>
+          <option value="rating">Highest Rated</option>
+          <option value="experience">Most Experienced</option>
         </select>
 
         <label htmlFor="sortBy">Sort By: </label>
@@ -172,8 +260,16 @@ function StylistList({ category, onAddToCart }) {
             </div>
           ))
         ) : (
-          <p>No stylists found for this filter.</p>
+          <p>Your cart is empty.</p>
         )}
+
+        <h3>
+          Total: ₹
+          {cart.reduce(
+            (total, item) => total + Number(item.price),
+            0
+          )}
+        </h3>
       </div>
     </section>
   );

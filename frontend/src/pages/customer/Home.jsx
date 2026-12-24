@@ -80,6 +80,10 @@ function Home() {
           </button>
         </div>
 
+        <button className="cart-nav-btn" onClick={() => setShowCart(true)}>
+          🛒 Cart ({cart.length})
+        </button>
+
         <button className="login-btn">Login</button>
       </nav>
 
@@ -155,11 +159,13 @@ function Home() {
         </>
       )}
 
-      <footer className="footer">
-        <h2>Rent a Chair</h2>
-        <p>Your style, your choice.</p>
-        <p>© 2026 Rent a Chair</p>
-      </footer>
+          <footer className="footer">
+            <h2>Rent a Chair</h2>
+            <p>Your style, your choice.</p>
+            <p>© 2026 Rent a Chair</p>
+          </footer>
+        </>
+      )}
     </div>
   );
 }
