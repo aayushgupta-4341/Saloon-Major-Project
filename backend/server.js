@@ -1,7 +1,5 @@
 require("dotenv").config();
 
-require("dns").setServers(["8.8.8.8", "1.1.1.1"]);
-
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
@@ -85,7 +83,6 @@ const startServer = async () => {
       throw new Error("JWT_SECRET is missing in .env");
     }
 
-    // Use the team's shared database connection
     await connectDB();
 
     app.listen(PORT, () => {
@@ -109,5 +106,3 @@ const startServer = async () => {
     process.exit(1);
   }
 };
-
-startServer();

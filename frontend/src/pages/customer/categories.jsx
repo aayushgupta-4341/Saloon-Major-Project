@@ -24,7 +24,7 @@ function Categories({ onSelectCategory }) {
       .then((response) => response.json())
       .then((result) => {
         if (result.success) {
-          setCategories(result.data.filter((item) => item.parent === null));
+          setCategories(result.data);
         }
       })
       .catch((error) => {

@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
@@ -8,17 +9,33 @@ require("../models/User");
 require("../models/Salon");
 require("../models/Category");
 
-// GET Stylist List
+// GET Stylist List with filters
 router.get("/", async (req, res) => {
   try {
-    const { category, salonId } = req.query;
+    const { category, subcategory, salonId } = req.query;
 
-    const filter = { status: "active" };
+    const filter = {
+      $or: [
+        { status: "active" },
+        { status: { $exists: false } }
+      ]
+    };
 
-    if (category && mongoose.Types.ObjectId.isValid(category)) {
-      filter.categories = category;
+    // Category filter
+    if (category) {
+      if (mongoose.Types.ObjectId.isValid(category)) {
+        filter.categories = category;
+      } else {
+        filter.category = category;
+      }
     }
 
+    // Subcategory filter
+    if (subcategory) {
+      filter.subcategory = subcategory;
+    }
+
+    // Salon filter
     if (salonId && mongoose.Types.ObjectId.isValid(salonId)) {
       filter.salon = salonId;
     }
