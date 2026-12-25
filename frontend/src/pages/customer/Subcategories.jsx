@@ -1,5 +1,6 @@
-
 import { useEffect, useState } from "react";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 function Subcategories({ category, onSelectSubcategory }) {
   const [subcategories, setSubcategories] = useState([]);
@@ -19,7 +20,7 @@ function Subcategories({ category, onSelectSubcategory }) {
   useEffect(() => {
     setLoading(true);
 
-    fetch("http://localhost:5000/api/categories")
+    fetch(`${API_URL}/api/categories`)
       .then((response) => response.json())
       .then((result) => {
         if (result.success) {
