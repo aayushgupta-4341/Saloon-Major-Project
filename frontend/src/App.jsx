@@ -6,16 +6,36 @@ import Signup from "./pages/Signup";
 import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
 
+import AdminLogin from "./pages/admin/AdminLogin.jsx";
+import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
+
 import "./App.css";
 import "./index.css";
 
 function App() {
+  // Customer authentication state
   const [page, setPage] = useState("home");
   const [mobileNumber, setMobileNumber] = useState("");
   const [signupToken, setSignupToken] = useState("");
   const [token, setToken] = useState("");
   const [customer, setCustomer] = useState(null);
   const [homeKey, setHomeKey] = useState(0);
+
+  // Separate admin authentication state
+  const [adminToken, setAdminToken] = useState(null);
+  const [admin, setAdmin] = useState(null);
+
+  // Admin login
+  const handleAdminLogin = (receivedToken, adminData) => {
+    setAdminToken(receivedToken);
+    setAdmin(adminData);
+  };
+
+  // Admin logout
+  const handleAdminLogout = () => {
+    setAdminToken(null);
+    setAdmin(null);
+  };
 
   // Open login or profile from homepage
   const handleOpenAccount = () => {
@@ -47,7 +67,7 @@ function App() {
     setPage("signup");
   };
 
-  // Successful login or registration
+  // Successful customer login or registration
   const handleLogin = (authToken) => {
     if (!authToken) {
       throw new Error("Authentication token is missing");
@@ -87,7 +107,7 @@ function App() {
     setPage("profile");
   };
 
-  // Logout and clear customer-specific homepage state
+  // Customer logout
   const handleLogout = () => {
     setToken("");
     setSignupToken("");
@@ -107,6 +127,26 @@ function App() {
     setPage("login");
   };
 
+  // Admin portal
+  const path = window.location.pathname;
+
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    if (!adminToken || !admin || admin.role !== "admin") {
+      return (
+        <AdminLogin onLogin={handleAdminLogin} />
+      );
+    }
+
+    return (
+      <AdminDashboard
+        admin={admin}
+        token={adminToken}
+        onLogout={handleAdminLogout}
+      />
+    );
+  }
+
+  // Customer website
   return (
     <>
       {/* Keep homepage mounted to preserve cart state */}

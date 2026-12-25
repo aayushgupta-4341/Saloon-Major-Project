@@ -1,5 +1,7 @@
+
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -7,5 +9,19 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
+
   plugins: [react()],
+
+  build: {
+    rolldownOptions: {
+      input: {
+        main: fileURLToPath(
+          new URL('./index.html', import.meta.url)
+        ),
+        admin: fileURLToPath(
+          new URL('./admin.html', import.meta.url)
+        ),
+      },
+    },
+  },
 })

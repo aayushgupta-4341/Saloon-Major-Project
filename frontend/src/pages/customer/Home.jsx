@@ -57,6 +57,26 @@ function Home({
     }
   }, [isVisible, isAuthenticated]);
 
+  // Category select hone ke baad Subcategories par scroll
+  useEffect(() => {
+    if (selectedCategory && !showCart) {
+      document.getElementById("subcategories")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedCategory, showCart]);
+
+  // Subcategory select hone ke baad Stylist Listing par scroll
+  useEffect(() => {
+    if (selectedSubcategory && !showCart) {
+      document.getElementById("stylists")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedSubcategory, showCart]);
+
   const handleCategorySelect = (category) => {
     setSelectedCategory(category);
     setSelectedSubcategory("");
@@ -243,19 +263,23 @@ function Home({
           </div>
 
           {selectedCategory && (
-            <Subcategories
-              category={selectedCategory}
-              onSelectSubcategory={setSelectedSubcategory}
-            />
+            <div id="subcategories">
+              <Subcategories
+                category={selectedCategory}
+                onSelectSubcategory={setSelectedSubcategory}
+              />
+            </div>
           )}
 
           {selectedCategory && selectedSubcategory && (
-            <StylistList
-              category={selectedCategory}
-              subcategory={selectedSubcategory}
-              cart={cart}
-              setCart={setCart}
-            />
+            <div id="stylists">
+              <StylistList
+                category={selectedCategory}
+                subcategory={selectedSubcategory}
+                cart={cart}
+                setCart={setCart}
+              />
+            </div>
           )}
 
           <SalonList cart={cart} setCart={setCart} />
