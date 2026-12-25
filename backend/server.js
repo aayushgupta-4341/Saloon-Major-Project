@@ -57,6 +57,9 @@ app.use("/api/stylists", stylistRoutes);
 app.use("/api/salons", salonRoutes);
 app.use("/api/services", serviceRoutes);
 
+// Appointment requests: create, accept, reject, reschedule
+app.use("/api/appointments", require("./modules/appointments"));
+
 // ==========================================
 // ADMIN API ROUTES
 // ==========================================
