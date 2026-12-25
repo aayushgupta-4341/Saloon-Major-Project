@@ -1,6 +1,8 @@
 
 import { useState, useEffect } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function StylistList({
   category,
   subcategory,
@@ -40,7 +42,7 @@ function StylistList({
         }
 
         const response = await fetch(
-          `http://localhost:5000/api/stylists?${params.toString()}`
+          `${API_URL}/api/stylists?${params.toString()}`
         );
 
         if (!response.ok) {
@@ -77,7 +79,7 @@ function StylistList({
         setServicesLoading(true);
 
         const response = await fetch(
-          `http://localhost:5000/api/services?stylistId=${selectedStylist._id}`
+          `${API_URL}/api/services?stylistId=${selectedStylist._id}`
         );
 
         if (!response.ok) {

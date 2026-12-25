@@ -5,6 +5,13 @@ const cors = require("cors");
 const connectDB = require("./config/db");
 
 // ==========================================
+// CUSTOMER AUTHENTICATION AND PROFILE ROUTES
+// ==========================================
+
+const authRoutes = require("./routes/authRoutes");
+const profileRoutes = require("./routes/profileRoutes");
+
+// ==========================================
 // SHARED CUSTOMER AND SALON ROUTES
 // ==========================================
 
@@ -33,6 +40,13 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// ==========================================
+// CUSTOMER AUTHENTICATION AND PROFILE APIs
+// ==========================================
+
+app.use("/api/auth", authRoutes);
+app.use("/api/profile", profileRoutes);
 
 // ==========================================
 // SHARED API ROUTES
@@ -87,6 +101,9 @@ const startServer = async () => {
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+
+      console.log("Customer authentication routes registered");
+      console.log("Customer profile routes registered");
 
       console.log("Category routes registered");
       console.log("Stylist routes registered");

@@ -813,3 +813,173 @@ a {
   background: #c58b68;
   transform: translateY(-2px);
 }
+/* ================================== */
+/* CUSTOMER ACCOUNT NAVBAR & DROPDOWN */
+/* ================================== */
+
+.customer-account {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.customer-account-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #f8eee9;
+  color: #593727;
+  border: 1px solid #e5c4b5;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.customer-account-btn:hover {
+  background: #f0dfd6;
+}
+
+.customer-nav-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #bd765d;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.customer-nav-name {
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-dropdown-arrow {
+  font-size: 14px;
+  transition: transform 0.2s ease;
+}
+
+.customer-dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+/* Dropdown container */
+
+.customer-account-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 230px;
+  max-width: calc(100vw - 32px);
+  background: #ffffff;
+  border: 1px solid #eadbd3;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(89, 55, 39, 0.14);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+/* Customer information */
+
+.customer-dropdown-header {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px;
+  background: #f8eee9;
+  border-bottom: 1px solid #eadbd3;
+}
+
+.customer-dropdown-header strong {
+  font-size: 16px;
+  color: #593727;
+  overflow-wrap: anywhere;
+}
+
+.customer-dropdown-header span {
+  font-size: 12px;
+  color: #8b6b5b;
+}
+
+/* Dropdown options */
+
+.customer-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  background: #ffffff;
+  color: #493727;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.customer-dropdown-item:hover {
+  background: #f8eee9;
+}
+
+.customer-dropdown-item span {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.customer-dropdown-divider {
+  height: 1px;
+  background: #eadbd3;
+  margin: 4px 14px;
+}
+
+/* Logout option */
+
+.customer-dropdown-logout {
+  color: #b33a3a;
+}
+
+.customer-dropdown-logout:hover {
+  background: #fff1f1;
+}
+
+.customer-account-btn:focus-visible,
+.customer-dropdown-item:focus-visible {
+  outline: 2px solid #99563f;
+  outline-offset: -2px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 768px) {
+  .customer-account-btn {
+    padding: 7px 10px;
+    gap: 7px;
+  }
+
+  .customer-nav-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+
+  .customer-nav-name {
+    font-size: 13px;
+    max-width: 100px;
+  }
+
+  .customer-account-dropdown {
+    width: 210px;
+  }
+}

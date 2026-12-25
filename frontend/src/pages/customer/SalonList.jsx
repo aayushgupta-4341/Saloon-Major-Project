@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import StylistList from "./StylistList";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 function SalonList({ cart, setCart }) {
   const [salons, setSalons] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -9,7 +11,7 @@ function SalonList({ cart, setCart }) {
   const [showStylists, setShowStylists] = useState(false);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/salons")
+    fetch(`${API_URL}/api/salons`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch salons");
         return res.json();
@@ -82,7 +84,9 @@ function SalonList({ cart, setCart }) {
             Choose a Stylist
           </button>
 
-          <button onClick={() => setSelectedSalon(null)}>Close Details</button>
+          <button onClick={() => setSelectedSalon(null)}>
+            Close Details
+          </button>
         </div>
       )}
     </section>
