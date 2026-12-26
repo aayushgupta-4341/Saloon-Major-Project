@@ -1,0 +1,23 @@
+# docker compose up --build   ->  http://localhost:8080
+x-api: &api
+  build: ./backend
+  restart: always
+  env_file: ./backend/.env
+  environment: { MONGODB_URI: "mongodb://mongo:27017/saloon", NODE_ENV: development, SEPARATE_WORKER: "true" }
+  volumes: ["uploads:/app/uploads"]
+  depends_on: [mongo]
+services:
+  api:
+    <<: *api
+    deploy: { replicas: 3 }
+  worker:
+    <<: *api
+    command: node worker.js
+  web:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [api]
+  mongo:
+    image: mongo:7
+    volumes: ["db:/data/db"]
+volumes: { db: {}, uploads: {} }

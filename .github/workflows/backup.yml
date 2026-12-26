@@ -1,0 +1,13 @@
+name: Daily DB backup
+on:
+  schedule: [{ cron: "30 20 * * *" }]
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub secrets: MONGODB_URI, BACKUP_PASSWORD
+      - run: docker run --rm -v "$PWD:/b" mongo:7 mongodump --uri="${{ secrets.MONGODB_URI }}" --archive=/b/db.gz --gzip
+      - run: gpg --batch --symmetric --passphrase "${{ secrets.BACKUP_PASSWORD }}" db.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: db-backup, path: db.gz.gpg, retention-days: 14 }
