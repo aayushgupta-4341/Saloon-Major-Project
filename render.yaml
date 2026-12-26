@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: salon-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health   # naya deploy fail ho to purana chalta rehta hai
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: MONGODB_URI, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: CLIENT_URL, sync: false }
+      - { key: NODE_ENV, value: production }
+      - { key: SHOW_DEMO_OTP, value: "true" }

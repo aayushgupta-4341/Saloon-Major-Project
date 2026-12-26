@@ -1,110 +1,23 @@
-
 const mongoose = require("mongoose");
 
 const stylistSchema = new mongoose.Schema(
   {
-    // Team fields
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-    },
-
-    salon: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Salon",
-    },
-
-    branch: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Branch",
-    },
-
-    categories: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Category",
-      },
-    ],
-
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+    salon: { type: mongoose.Schema.Types.ObjectId, ref: "Salon", required: true },
+    branch: { type: mongoose.Schema.Types.ObjectId, ref: "Branch", required: true },
+    categories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],
+    qualification: String,
+    specialization: { type: String, required: true },
+    experience: { type: Number, default: 0 },
     languages: [String],
-    country: String,
-    offDays: [String],
-    status: String,
-
-    // Browse module fields
-    name: {
-      type: String,
-      required: true,
-    },
-
-    role: String,
-
-    experience: {
-      type: mongoose.Schema.Types.Mixed,
-    },
-
-    category: {
-      type: String,
-      enum: ["Men", "Women", "Children"],
-      required: true,
-    },
-
-    subcategory: {
-      type: String,
-      enum: ["Hair Care", "Body Care"],
-      required: true,
-    },
-
-    specialization: {
-      type: mongoose.Schema.Types.Mixed,
-    },
-
-    rating: {
-      type: Number,
-      default: 0,
-    },
-
-    reviews: {
-      type: Number,
-      default: 0,
-    },
-
-    ratingAverage: {
-      type: Number,
-      default: 0,
-    },
-
-    ratingCount: {
-      type: Number,
-      default: 0,
-    },
-
-    about: String,
-    photo: String,
-    certifications: [String],
-
-    professionalGallery: [String],
-
-    gallery: [
-      {
-        image: String,
-        title: String,
-        likedBy: [
-          {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-          },
-        ],
-      },
-    ],
-
-    services: [
-      {
-        name: String,
-        price: Number,
-        duration: String,
-      },
-    ],
+    certifications: [{ title: String, image: String }],
+    // work photos. Customers can like them, likedBy keeps the ids of the users who liked
+    gallery: [{ image: String, title: String, likedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }] }],
+    country: { type: String, default: "India" },
+    offDays: [String], // dates like "2026-12-25" when the stylist is not available
+    ratingAverage: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
+    status: { type: String, enum: ["active", "inactive"], default: "active" },
   },
   { timestamps: true }
 );

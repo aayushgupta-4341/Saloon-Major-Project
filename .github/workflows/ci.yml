@@ -1,0 +1,21 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo: { image: "mongo:7", ports: ["27017:27017"] }
+    env: { MONGODB_URI: "mongodb://127.0.0.1:27017/test", JWT_SECRET: ci-secret, SHOW_DEMO_OTP: "true", AUTH_LIMIT: "1000" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+        working-directory: backend
+      - run: |
+          node server.js > server.log &
+          timeout 60 sh -c 'until curl -sf http://localhost:5000/api/health; do sleep 2; done'
+          npm test
+        working-directory: backend
+      - run: npm install && npm run build
+        working-directory: frontend

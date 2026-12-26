@@ -1,15 +1,11 @@
-# Dependencies
 node_modules/
-
-# Environment variables
+**/node_modules/
+dist/
+**/dist/
 .env
 .env.*
 !.env.example
-backend/.env
-
-# Build outputs
-dist/
-build/
-
-# Log files
 *.log
+.DS_Store
+backend/uploads/*
+!backend/uploads/.gitkeep

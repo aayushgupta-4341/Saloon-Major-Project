@@ -1,27 +1,13 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
-import { fileURLToPath } from 'node:url'
-
-// https://vite.dev/config/
+// While developing, the website asks the backend (port 5000) for data and photos
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
-  },
-
   plugins: [react()],
-
-  build: {
-    rolldownOptions: {
-      input: {
-        main: fileURLToPath(
-          new URL('./index.html', import.meta.url)
-        ),
-        admin: fileURLToPath(
-          new URL('./admin.html', import.meta.url)
-        ),
-      },
+  server: {
+    proxy: {
+      "/api": "http://localhost:5000",
+      "/uploads": "http://localhost:5000",
     },
   },
-})
+});
