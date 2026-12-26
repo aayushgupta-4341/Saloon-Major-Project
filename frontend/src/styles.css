@@ -456,3 +456,9 @@ footer a:hover { color: #fb923c; }
 .admin-login form { align-self: center; justify-self: center; width: min(380px, 90%); display: grid; gap: 14px; margin: 24px 0; }
 .admin-login input { width: 100%; }
 @media (max-width: 760px) { .admin-login { grid-template-columns: 1fr; } .admin-login-side { padding: 24px var(--pad); } }
+/* Companies page form */
+.admin-main form.card { display: grid; gap: 16px; max-width: 520px; }
+.admin-main form.card h3 { margin: 0; }
+.admin-main form.card label { display: grid; gap: 6px; }
+.admin-main form.card input { width: 100%; }
+.admin-main form.card .btn { justify-self: start; margin-top: 6px; }
