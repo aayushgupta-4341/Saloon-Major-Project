@@ -26,7 +26,7 @@ async function startServer() {
     const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
     if (ADMIN_EMAIL && ADMIN_PASSWORD?.length >= 8) {
       await require("./models/User").updateOne(
-        { role: "admin" },
+        { role: "admin", company: null },
         { email: ADMIN_EMAIL.toLowerCase(), passwordHash: await require("argon2").hash(ADMIN_PASSWORD) }
       );
     }

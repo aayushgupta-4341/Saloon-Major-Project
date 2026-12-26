@@ -73,7 +73,7 @@ function Pay() {
         amount: order.amount * 100,
         currency: "INR",
         order_id: order.orderId,
-        name: "Saloon Booking",
+        name: "Rent a Chair",
         description: "Booking with " + booking.stylist.user.name,
         theme: { color: "#ff7500" },
         modal: { ondismiss: () => setBusy(false) },

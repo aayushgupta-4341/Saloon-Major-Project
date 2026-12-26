@@ -83,7 +83,7 @@ function Login({ setUser }) {
   return (
     <div className="login-page" style={{ backgroundImage: `url(${imageUrl(loginPhoto)}), url(${backupFor(loginPhoto)})` }}>
       <div className="login-top">
-        <div className="login-logo"><Icon name="scissors" size={34} /> Saloon Booking</div>
+        <div className="login-logo"><Icon name="scissors" size={34} /> Rent a Chair</div>
         <p>Log in with your mobile number</p>
         <div className="mobile-box">
           <span>+91</span>

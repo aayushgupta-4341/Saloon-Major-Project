@@ -26,8 +26,8 @@ function AdminLayout() {
   return (
     <div className="admin-layout">
       <nav className="admin-sidebar" aria-label="Admin menu">
-        <p className="admin-title">Rent a Chair<small>ADMIN PANEL</small></p>
-        {links.map((link) => (
+        <p className="admin-title">Rent a Chair<small>{stats?.companyName || "ADMIN PANEL"}</small></p>
+        {[...links, ...(stats?.isSuper ? [{ to: "/admin/companies", text: "Companies" }] : [])].map((link) => (
           <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => (isActive ? "active" : "")}>
             {link.text}
           </NavLink>

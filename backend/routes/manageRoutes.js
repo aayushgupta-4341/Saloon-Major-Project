@@ -42,4 +42,8 @@ router.get("/admin/users", onlyRoles("admin"), admin.getUsers);
 router.put("/admin/users/:id/status", onlyRoles("admin"), admin.setUserStatus);
 router.post("/admin/categories", onlyRoles("admin"), admin.addCategory);
 
+router.get("/admin/companies", onlyRoles("admin"), admin.superOnly, admin.getCompanies);
+router.post("/admin/companies", onlyRoles("admin"), admin.superOnly, admin.addCompanyAdmin);
+router.put("/admin/salons/:id/company", onlyRoles("admin"), admin.superOnly, admin.setSalonCompany);
+
 module.exports = router;

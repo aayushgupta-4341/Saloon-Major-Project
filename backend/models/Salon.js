@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const salonSchema = new mongoose.Schema(
   {
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    company: { type: mongoose.Schema.Types.ObjectId, ref: "Company" },
     name: { type: String, required: true, trim: true },
     description: String,
     phone: String,

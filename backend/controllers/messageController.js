@@ -18,7 +18,7 @@ async function findChatBooking(req, res) {
     return null;
   }
   const user = req.user;
-  let allowed = String(booking.customer) === String(user._id) || user.role === "admin";
+  let allowed = String(booking.customer) === String(user._id) || (user.role === "admin" && !user.company);
   if (!allowed && user.role === "stylist") {
     const stylist = await Stylist.findOne({ user: user._id });
     allowed = !!stylist && String(stylist._id) === String(booking.stylist);

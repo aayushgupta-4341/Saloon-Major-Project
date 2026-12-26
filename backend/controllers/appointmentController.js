@@ -46,7 +46,7 @@ async function isStylistFree(stylistId, date, start, end, ignoreId) {
 
 // Can this staff user (stylist, owner, admin) manage this booking?
 async function canManage(user, booking) {
-  if (user.role === "admin") return true;
+  if ((user.role === "admin" && !user.company)) return true;
   if (user.role === "stylist") {
     const stylist = await Stylist.findOne({ user: user._id });
     return !!stylist && String(stylist._id) === String(booking.stylist);

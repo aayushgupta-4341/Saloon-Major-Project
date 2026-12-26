@@ -29,6 +29,7 @@ import ManageSalon from "./pages/ManageSalon";
 import ManageStylists from "./pages/ManageStylists";
 import StylistSettings from "./pages/StylistSettings";
 import AdminLogin from "./pages/AdminLogin";
+import AdminCompanies from "./pages/AdminCompanies";
 import AdminLayout from "./pages/AdminLayout";
 import AdminOverview from "./pages/AdminOverview";
 import AdminUsers from "./pages/AdminUsers";
@@ -115,6 +116,7 @@ function App() {
           <Route path="salons" element={<AdminSalons />} />
           <Route path="bookings" element={<AdminBookings />} />
           <Route path="payments" element={<AdminPayments />} />
+          <Route path="companies" element={<AdminCompanies />} />
           <Route path="categories" element={<AdminCategories />} />
         </Route>
 

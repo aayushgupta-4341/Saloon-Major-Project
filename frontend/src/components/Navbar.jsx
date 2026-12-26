@@ -51,7 +51,7 @@ function Navbar({ user, onLogout }) {
         <div className="navbar-inner">
           {/* 1. the name of the website at the start */}
           <Link to="/" className="logo" onClick={() => setMenuOpen(false)}>
-            <Icon name="scissors" size={24} /> Saloon Booking
+            <Icon name="scissors" size={24} /> Rent a Chair
           </Link>
 
           {/* 2. the links in the middle */}
